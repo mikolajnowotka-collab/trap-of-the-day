@@ -81,7 +81,7 @@
   }
 
   function boardHtml(map, opts = {}) {
-    const { selected = null, last = null, checkSq = null, popSq = null, pickable = null } = opts;
+    const { selected = null, last = null, checkSq = null, popSq = null, pickable = null, hintSq = null } = opts;
     let html = "";
     for (let r = 0; r < 8; r += 1) {
       for (let c = 0; c < 8; c += 1) {
@@ -94,6 +94,7 @@
         if (last && (sq === last.from || sq === last.to)) cls.push("last");
         if (checkSq === sq) cls.push("check");
         if (popSq === sq) cls.push("pop");
+        if (hintSq === sq) cls.push("hint");
         let inner = "";
         if (piece) inner += `<img class="piece" src="${pieceFile(piece)}" alt="${pieceAlt(piece)}" draggable="false">`;
         if (r === 7) inner += `<span class="coord file">${FILES[c]}</span>`;
@@ -216,6 +217,105 @@
   const PENALTY = 10;
   const ISSUE = 1;
 
+  // Scoring: start at 100, wrong move −15, hint −20, floor 10. Streak counts days.
+  const STATS_KEY = "totd-daily-stats-v1";
+  const STARTING_POINTS = 100;
+  const MISTAKE_PENALTY = 15;
+  const HINT_PENALTY = 20;
+  const MIN_POINTS = 10;
+
+  function dateKey(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return dateKey(d);
+  }
+
+  function loadDailyStats(today) {
+    const base = {
+      currentStreak: 0,
+      maxStreak: 0,
+      totalPoints: 0,
+      lastCompletedDate: null,
+      todayDate: today,
+      todayMistakes: 0,
+      todayHintsUsed: 0,
+      todaySolved: false,
+      todayScore: null,
+    };
+    const saved = loadJson(STATS_KEY, null);
+    if (!saved || typeof saved !== "object") return base;
+    const st = { ...base, ...saved };
+    if (st.todayDate !== today) {
+      st.todayDate = today;
+      st.todayMistakes = 0;
+      st.todayHintsUsed = 0;
+      st.todaySolved = false;
+      st.todayScore = null;
+    }
+    const yest = yesterdayKey();
+    if (st.lastCompletedDate !== today && st.lastCompletedDate !== yest) st.currentStreak = 0;
+    return st;
+  }
+
+  const dailyStats = loadDailyStats(dateKey());
+
+  function saveDailyStats() {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(dailyStats)); } catch (e) { /* ignore */ }
+  }
+
+  function potentialScore() {
+    return Math.max(
+      MIN_POINTS,
+      STARTING_POINTS - dailyStats.todayMistakes * MISTAKE_PENALTY - dailyStats.todayHintsUsed * HINT_PENALTY
+    );
+  }
+
+  // Stockfish eval bars (Daily + Learn)
+  const EvalBar = {
+    daily: {
+      root: document.getElementById("dailyEval"),
+      fill: document.getElementById("dailyEvalFill"),
+      tag: document.getElementById("dailyEvalTag"),
+    },
+    learn: {
+      root: document.getElementById("learnEval"),
+      fill: document.getElementById("learnEvalFill"),
+      tag: document.getElementById("learnEvalTag"),
+    },
+  };
+
+  function setEval(bar, ev, pending) {
+    if (!bar || !bar.root) return;
+    bar.root.classList.toggle("pending", !!pending);
+    if (pending || !ev) {
+      bar.fill.style.height = "50%";
+      bar.tag.textContent = pending ? "…" : "—";
+      bar.root.classList.remove("mate-black");
+      if (!pending) bar.root.setAttribute("aria-label", "Stockfish evaluation unavailable");
+      return;
+    }
+    const share = Math.max(0, Math.min(1, ev.share));
+    bar.fill.style.height = `${(1 - share) * 100}%`;
+    bar.tag.textContent = ev.label;
+    const blackWins = (ev.mate != null && ev.mate < 0)
+      || (ev.mate === 0 && ev.turn === "w");
+    bar.root.classList.toggle("mate-black", blackWins);
+    bar.root.setAttribute(
+      "aria-label",
+      `Stockfish evaluation: ${ev.label}${ev.depth ? ` at depth ${ev.depth}` : ""}`
+    );
+  }
+
+  const ENGINE = window.FolderEngine || null;
+  function engineAnalyze(fen, opts) {
+    if (!ENGINE) return Promise.resolve({ best: null, eval: null, error: true });
+    return ENGINE.analyze(fen, opts);
+  }
+
   const BOARDS = {
     today: [
       { name: "knightrider_88", t: 2.8, streak: 12 },
@@ -267,9 +367,10 @@
   let hasStarted = false;
   let timerId = null;
   let finalTime = null;
-  let streak = 0;
   let userEntry = null;
   let activeTab = "today";
+  let hinted = false;
+  let dailyEvalToken = 0;
 
   const boardEl = document.getElementById("board");
   const timerEl = document.getElementById("timer");
@@ -281,8 +382,14 @@
   const resText = document.getElementById("resText");
   const shareBtn = document.getElementById("shareBtn");
   const resetBtn = document.getElementById("resetBtn");
+  const hintBtn = document.getElementById("hintBtn");
+  const dailyPlayBtn = document.getElementById("dailyPlayBtn");
   const streakVal = document.getElementById("streakVal");
   const lbList = document.getElementById("lbList");
+  const statStreak = document.getElementById("statStreak");
+  const statTotal = document.getElementById("statTotal");
+  const statMistakes = document.getElementById("statMistakes");
+  const statAvail = document.getElementById("statAvail");
 
   function fmt(sec) {
     const s = Math.max(0, sec);
@@ -331,9 +438,34 @@
       last: solved ? { from: SOLUTION.from, to: SOLUTION.to } : null,
       checkSq: solved ? KING_SQ : null,
       popSq: solved ? SOLUTION.to : null,
+      hintSq: !solved && hinted ? SOLUTION.from : null,
       pickable: !solved ? (sq, p) => isBlack(p) : null,
     });
     boardEl.classList.toggle("aiming", !!selected && !solved);
+  }
+
+  function updateStatsUI() {
+    const days = dailyStats.currentStreak;
+    statStreak.innerHTML = `${days}<em>day${days === 1 ? "" : "s"}</em>`;
+    statTotal.textContent = String(dailyStats.totalPoints);
+    statMistakes.textContent = String(dailyStats.todayMistakes);
+    const pts = dailyStats.todaySolved ? dailyStats.todayScore : potentialScore();
+    statAvail.innerHTML = `${pts}<em>pts</em>`;
+    streakVal.textContent = String(days);
+  }
+
+  function refreshDailyEval() {
+    const token = ++dailyEvalToken;
+    setEval(EvalBar.daily, null, true);
+    engineAnalyze(FEN, {
+      depth: 12,
+      onInfo: (ev) => { if (token === dailyEvalToken) setEval(EvalBar.daily, ev, false); },
+    }).then((res) => {
+      if (token !== dailyEvalToken) return;
+      if (res && res.cancelled) return;
+      if (res && res.eval) setEval(EvalBar.daily, res.eval, false);
+      else setEval(EvalBar.daily, null, false);
+    });
   }
 
   function initPuzzle() {
@@ -344,6 +476,7 @@
     solved = false;
     wrong = 0;
     penalty = 0;
+    hinted = false;
     startAt = 0;
     accum = 0;
     clockRunning = false;
@@ -355,22 +488,31 @@
     timerEl.classList.remove("running", "done");
     statusEl.textContent = "Black to move · find the trap";
     statusEl.className = "status";
+    document.getElementById("penaltyNote").textContent = "+10s & −15 pts per wrong move · Hint −20 pts";
 
     resultCard.classList.remove("solved");
     resKicker.textContent = "TODAY'S TRAP";
     resTitle.textContent = "Mate in 1";
-    resText.textContent = "Tap a black piece, then tap its square. One ranked try — every wrong move adds 10 seconds.";
+    resText.textContent = dailyStats.todaySolved
+      ? `You already banked ${dailyStats.todayScore} pts today. Replay for practice — your points and streak are safe.`
+      : "Tap a black piece, then tap its square. Wrong move: +10s and −15 pts. Hint: −20 pts.";
     shareBtn.hidden = true;
     shareBtn.textContent = "Copy result";
+    dailyPlayBtn.hidden = true;
     resetBtn.hidden = true;
+    hintBtn.hidden = false;
+    hintBtn.disabled = false;
+    hintBtn.innerHTML = '💡 Hint <span class="btn-cost">−' + HINT_PENALTY + ' pts</span>';
 
     toastEl.className = "toast";
     renderDailyBoard();
+    updateStatsUI();
     renderLeaderboard();
 
     setTimeout(() => {
-      if (!solved && !hasStarted) startClock();
+      if (!solved && !hasStarted && activeView === "daily") startClock();
     }, 450);
+    refreshDailyEval();
   }
 
   function onSquare(sq) {
@@ -417,10 +559,17 @@
     tick();
     shakeBoard(boardEl);
 
+    let ptsNote = "";
+    if (!dailyStats.todaySolved) {
+      dailyStats.todayMistakes += 1;
+      saveDailyStats();
+      updateStatsUI();
+      ptsNote = ` · −${MISTAKE_PENALTY} pts`;
+    }
     statusEl.textContent = `Not the trap — +${PENALTY}s penalty. Try again.`;
     statusEl.className = "status warn";
-    toastOn(toastEl, `+${PENALTY}s — not the trap`, "warn");
-    resText.textContent = `Not it. +${PENALTY}s added — ${wrong} wrong move${wrong > 1 ? "s" : ""} so far.`;
+    toastOn(toastEl, `+${PENALTY}s${ptsNote} — not the trap`, "warn");
+    resText.textContent = `Not it. +${PENALTY}s${ptsNote} added — ${wrong} wrong move${wrong > 1 ? "s" : ""} so far.`;
     Sound.wrong();
   }
 
@@ -442,21 +591,42 @@
     statusEl.textContent = `Checkmate — ${SOLUTION.san} · ${finalTime.toFixed(1)}s`;
     statusEl.className = "status win";
 
-    streak += 1;
-    streakVal.textContent = String(streak);
+    // Bank the daily score once; replays today don't double-count.
+    const firstSolve = !dailyStats.todaySolved;
+    let earned;
+    if (firstSolve) {
+      earned = potentialScore();
+      const yest = yesterdayKey();
+      dailyStats.currentStreak = dailyStats.lastCompletedDate === yest ? dailyStats.currentStreak + 1 : 1;
+      dailyStats.maxStreak = Math.max(dailyStats.maxStreak, dailyStats.currentStreak);
+      dailyStats.totalPoints += earned;
+      dailyStats.lastCompletedDate = dateKey();
+      dailyStats.todaySolved = true;
+      dailyStats.todayScore = earned;
+      saveDailyStats();
+    } else {
+      earned = dailyStats.todayScore;
+    }
+    updateStatsUI();
 
     resultCard.classList.add("solved");
-    resKicker.textContent = "SOLVED — CHECKMATE!";
+    resKicker.textContent = firstSolve ? "SOLVED — CHECKMATE!" : "SOLVED — PRACTICE REPLAY";
     resTitle.textContent = SOLUTION.san;
-    resText.textContent = `⚡ ${finalTime.toFixed(1)}s · ${wrong} wrong · 🔥 ${streak}-day streak`;
+    resText.textContent = firstSolve
+      ? `⚡ ${finalTime.toFixed(1)}s · ${wrong} wrong · 🏆 ${earned} pts · 🔥 ${dailyStats.currentStreak}-day streak`
+      : `Replay done in ${finalTime.toFixed(1)}s — today's ${earned} pts are already banked.`;
     shareBtn.hidden = false;
     shareBtn.textContent = "Copy result";
+    dailyPlayBtn.hidden = false;
     resetBtn.hidden = false;
+    hintBtn.hidden = true;
+
+    setEval(EvalBar.daily, { cp: null, mate: -1, share: 0, label: "-M1", depth: 1, best: null, turn: "w" }, false);
 
     toastOn(toastEl, `CHECKMATE! ${SOLUTION.san}`, "win", 2000);
     Sound.win();
 
-    userEntry = { name: "You", t: finalTime, streak, you: true };
+    userEntry = { name: "You", t: finalTime, streak: dailyStats.currentStreak, you: true };
     renderLeaderboard();
   }
 
@@ -500,7 +670,8 @@
 
   shareBtn.addEventListener("click", async () => {
     if (finalTime == null) return;
-    const text = `Trap of the Day #${ISSUE} — The Kieninger Trap\n⚡ ${finalTime.toFixed(1)}s · ${wrong} wrong · 🔥 ${streak}-day streak\n${location.href}`;
+    const pts = dailyStats.todayScore == null ? "" : ` · 🏆 ${dailyStats.todayScore} pts`;
+    const text = `Trap of the Day #${ISSUE} — The Kieninger Trap · ${SOLUTION.san}\n⚡ ${finalTime.toFixed(1)}s${pts} · 🔥 ${dailyStats.currentStreak}-day streak\n${location.href}`;
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -519,6 +690,25 @@
 
   resetBtn.addEventListener("click", initPuzzle);
 
+  hintBtn.addEventListener("click", () => {
+    if (solved || hinted) return;
+    hinted = true;
+    if (!dailyStats.todaySolved) {
+      dailyStats.todayHintsUsed += 1;
+      saveDailyStats();
+      updateStatsUI();
+    }
+    hintBtn.disabled = true;
+    hintBtn.innerHTML = `💡 Hint used <span class="btn-cost">−${HINT_PENALTY} pts</span>`;
+    renderDailyBoard();
+    Sound.click();
+    statusEl.textContent = "Hint: move the knight on e5 → gold square";
+    statusEl.className = "status";
+    toastOn(toastEl, `Hint used −${HINT_PENALTY} pts`, "warn", 1400);
+  });
+
+  dailyPlayBtn.addEventListener("click", () => startFreePlayFromDaily());
+
   // =====================================================================
   //  Views: Daily Trap / Learn
   // =====================================================================
@@ -526,12 +716,14 @@
   const viewLearn = document.getElementById("viewLearn");
   const goLearn = document.getElementById("goLearn");
   let lastView = "daily";
+  let activeView = "daily";
 
   function setView(name) {
     if (name !== "daily" && name !== "learn") name = "daily";
     if (name !== "daily") pauseClock();
     if (name === "daily" && lastView !== "daily") resumeClock();
     lastView = name;
+    activeView = name;
     viewDaily.hidden = name !== "daily";
     viewLearn.hidden = name !== "learn";
     document.querySelectorAll(".navtab").forEach((b) => {
@@ -539,6 +731,15 @@
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
+    if (name === "daily") {
+      if (learn.mode === "play") pausePlayForView();
+      if (!solved) refreshDailyEval();
+    } else if (learn.mode === "play") {
+      resumePlayForView();
+    } else {
+      learnEvalFen = null;
+      evalLearnPosition();
+    }
     window.scrollTo(0, 0);
   }
 
@@ -563,10 +764,12 @@
   const learnPrevEl = document.getElementById("learnPrev");
   const learnNextEl = document.getElementById("learnNext");
   const learnTrainEl = document.getElementById("learnTrain");
+  const learnPlayEl = document.getElementById("learnPlay");
   const learnStudyEl = document.getElementById("learnStudy");
   const courseProgressEl = document.getElementById("courseProgress");
   const lineSelectEl = document.getElementById("lineSelect");
   const lineCountEl = document.getElementById("lineCount");
+  const PLAY_DEPTH = 12;
 
   const learn = {
     lineIdx: 0,
@@ -577,6 +780,7 @@
     popSq: null,
     timer: null,
     wrong: false,
+    play: null,
     learned: loadJson(LEARN_KEY, {}),
   };
 
@@ -592,7 +796,280 @@
     return learn.step < line.moves.length ? line.moves[learn.step] : null;
   }
 
+  // ---------------------------------------------------------------------
+  //  Stockfish: eval bar for study/train, plus "Continue vs Stockfish"
+  // ---------------------------------------------------------------------
+  let learnEvalToken = 0;
+  let learnEvalFen = null;
+
+  function learnFen() {
+    if (learn.mode === "play" && learn.play) return learn.play.game.fen();
+    const line = currentLine();
+    if (learn.step <= 0) return COURSE.startFen;
+    return line.moves[learn.step - 1].fen || COURSE.startFen;
+  }
+
+  function applyLearnEval(ev, token) {
+    if (token !== learnEvalToken) return;
+    if (ev) setEval(EvalBar.learn, ev, false);
+  }
+
+  function evalLearnPosition() {
+    if (activeView !== "learn") return;
+    if (learn.mode === "play") return; // free play drives its own engine calls
+    const fen = learnFen();
+    if (fen === learnEvalFen) return;
+    learnEvalFen = fen;
+    const token = ++learnEvalToken;
+    setEval(EvalBar.learn, null, true);
+    engineAnalyze(fen, {
+      depth: PLAY_DEPTH,
+      onInfo: (ev) => applyLearnEval(ev, token),
+    }).then((res) => {
+      if (token !== learnEvalToken || !res || res.cancelled) return;
+      if (res.eval) applyLearnEval(res.eval, token);
+      else setEval(EvalBar.learn, null, false);
+    });
+  }
+
+  function analyzePlayEval() {
+    const ps = learn.play;
+    if (!ps || learn.mode !== "play" || activeView !== "learn") return;
+    const token = ++learnEvalToken;
+    setEval(EvalBar.learn, null, true);
+    engineAnalyze(ps.game.fen(), {
+      depth: PLAY_DEPTH,
+      onInfo: (ev) => applyLearnEval(ev, token),
+    }).then((res) => {
+      if (token !== learnEvalToken || !res || res.cancelled) return;
+      if (res.eval) applyLearnEval(res.eval, token);
+      else setEval(EvalBar.learn, null, false);
+    });
+  }
+
+  function findKing(game) {
+    const map = parseFen(game.fen());
+    const king = game.turn() === "w" ? "K" : "k";
+    for (const sq in map) if (map[sq] === king) return sq;
+    return null;
+  }
+
+  function finishPlay() {
+    const ps = learn.play;
+    if (!ps) return;
+    const g = ps.game;
+    ps.over = true;
+    ps.thinking = false;
+    ps.token += 1;
+    if (g.in_checkmate()) {
+      // chess.js: turn() is the side to move — if it's White, Black delivered mate.
+      if (g.turn() === "w") {
+        ps.endMsg = "Checkmate — you beat Stockfish! 🏆";
+        Sound.win();
+        toastOn(learnToastEl, "Checkmate — you beat Stockfish!", "win", 2400);
+      } else {
+        ps.endMsg = "Checkmate — Stockfish wins this one.";
+        Sound.wrong();
+        toastOn(learnToastEl, "Checkmate — Stockfish wins", "warn", 2000);
+      }
+    } else if (g.in_draw() || g.in_stalemate() || g.in_threefold_repetition() || g.insufficient_material()) {
+      ps.endMsg = "Draw — the game is over.";
+      toastOn(learnToastEl, "Draw", "", 1600);
+    } else {
+      ps.endMsg = "Game over.";
+    }
+    renderLearnBoard();
+    updateLearnUI();
+    analyzePlayEval();
+  }
+
+  function playEngineTurn() {
+    const ps = learn.play;
+    if (!ps || learn.mode !== "play" || activeView !== "learn") return;
+    const g = ps.game;
+    if (g.game_over()) { finishPlay(); return; }
+    if (g.turn() !== "w") {
+      ps.thinking = false;
+      renderLearnBoard();
+      updateLearnUI();
+      analyzePlayEval();
+      return;
+    }
+    ps.thinking = true;
+    updateLearnUI();
+    renderLearnBoard();
+    const token = ++learnEvalToken;
+    const playToken = ++ps.token;
+    setEval(EvalBar.learn, null, true);
+    engineAnalyze(g.fen(), {
+      depth: PLAY_DEPTH,
+      onInfo: (ev) => { if (token === learnEvalToken) applyLearnEval(ev, token); },
+    }).then((res) => {
+      if (learn.mode !== "play" || learn.play !== ps || token !== learnEvalToken || playToken !== ps.token) return;
+      ps.thinking = false;
+      if (!res || res.cancelled) { updateLearnUI(); return; }
+      if (res.error) {
+        ps.over = true;
+        ps.endMsg = "Stockfish couldn't load — free play needs WebAssembly. Everything else still works.";
+        updateLearnUI();
+        return;
+      }
+      if (!res.best) { updateLearnUI(); return; }
+      let mv = null;
+      try {
+        mv = g.move({ from: res.best.slice(0, 2), to: res.best.slice(2, 4), promotion: res.best[4] || "q" });
+      } catch (e) { mv = null; }
+      if (!mv) { updateLearnUI(); return; }
+      ps.last = { from: mv.from, to: mv.to };
+      ps.note = `Stockfish played ${mv.san}. Your move.`;
+      Sound.place(mv.piece, "w");
+      if (g.game_over()) { finishPlay(); return; }
+      renderLearnBoard();
+      updateLearnUI();
+      analyzePlayEval();
+    });
+  }
+
+  function onPlaySquare(sq) {
+    const ps = learn.play;
+    if (!ps || learn.mode !== "play" || ps.over || ps.thinking) return;
+    const g = ps.game;
+    if (g.turn() !== "b") return;
+    const map = parseFen(g.fen());
+    const piece = map[sq];
+    if (!learn.selected) {
+      if (isBlack(piece)) {
+        learn.selected = sq;
+        Sound.click();
+        renderLearnBoard();
+      }
+      return;
+    }
+    if (sq === learn.selected) {
+      learn.selected = null;
+      renderLearnBoard();
+      return;
+    }
+    if (isBlack(piece)) {
+      learn.selected = sq;
+      Sound.click();
+      renderLearnBoard();
+      return;
+    }
+    let mv = null;
+    try {
+      mv = g.move({ from: learn.selected, to: sq, promotion: "q" });
+    } catch (e) { mv = null; }
+    learn.selected = null;
+    if (!mv) {
+      renderLearnBoard();
+      shakeBoard(learnBoardEl);
+      Sound.wrong();
+      toastOn(learnToastEl, "Not a legal move", "warn", 1200);
+      return;
+    }
+    ps.last = { from: mv.from, to: mv.to };
+    ps.note = "";
+    Sound.place(mv.piece, "b");
+    if (g.game_over()) { finishPlay(); return; }
+    renderLearnBoard();
+    updateLearnUI();
+    playEngineTurn();
+  }
+
+  function startFreePlay() {
+    const line = currentLine();
+    if (line.mate || learn.step < line.moves.length) return;
+    clearTimeout(learn.timer);
+    learn.timer = null;
+    let g;
+    try {
+      g = new Chess(COURSE.startFen);
+      line.moves.forEach((mv) => g.move(mv.san));
+    } catch (e) {
+      toastOn(learnToastEl, "Could not set up free play", "warn", 1600);
+      return;
+    }
+    const lastMv = line.moves[line.moves.length - 1];
+    learn.mode = "play";
+    learn.selected = null;
+    learn.wrong = false;
+    learn.autoPending = false;
+    learnEvalFen = null;
+    learn.play = {
+      game: g,
+      token: 0,
+      thinking: false,
+      over: false,
+      last: lastMv ? { from: lastMv.from, to: lastMv.to } : null,
+      note: "",
+      endMsg: "",
+    };
+    playEngineTurn();
+  }
+
+  function stopFreePlay() {
+    const ps = learn.play;
+    if (ps) ps.token += 1;
+    learn.play = null;
+    learn.mode = "study";
+    learn.step = currentLine().moves.length;
+    learn.selected = null;
+    learn.popSq = null;
+    learn.wrong = false;
+    learnEvalFen = null;
+    renderLearnBoard();
+    updateLearnUI();
+  }
+
+  function pausePlayForView() {
+    const ps = learn.play;
+    if (!ps) return;
+    ps.token += 1;
+    if (ps.thinking) {
+      ps.thinking = false;
+      ps.note = "";
+    }
+  }
+
+  function resumePlayForView() {
+    const ps = learn.play;
+    if (!ps || ps.over) { updateLearnUI(); return; }
+    if (ps.game.turn() === "w") {
+      playEngineTurn();
+    } else {
+      renderLearnBoard();
+      updateLearnUI();
+      analyzePlayEval();
+    }
+  }
+
+  function startFreePlayFromDaily() {
+    const idx = Math.max(0, COURSE.lines.findIndex((ln) => ln.id === "opening"));
+    selectLine(idx);
+    const line = currentLine();
+    if (line.mate) return;
+    learn.step = line.moves.length;
+    learn.popSq = line.moves.length ? line.moves[line.moves.length - 1].to : null;
+    setView("learn");
+    startFreePlay();
+  }
+
   function renderLearnBoard() {
+    if (learn.mode === "play" && learn.play) {
+      const ps = learn.play;
+      const g = ps.game;
+      const map = parseFen(g.fen());
+      const myTurn = g.turn() === "b" && !ps.over && !ps.thinking;
+      learnBoardEl.innerHTML = boardHtml(map, {
+        selected: learn.selected,
+        last: ps.last,
+        checkSq: g.in_check() ? findKing(g) : null,
+        pickable: myTurn ? (sq, p) => isBlack(p) : null,
+      });
+      learnBoardEl.classList.toggle("aiming", !!learn.selected);
+      return;
+    }
     const line = currentLine();
     const map = positionAt(line, learn.step);
     const last = learn.step > 0 ? { from: line.moves[learn.step - 1].from, to: line.moves[learn.step - 1].to } : null;
@@ -620,6 +1097,13 @@
   function coachComment() {
     const line = currentLine();
     const n = line.moves.length;
+    if (learn.mode === "play" && learn.play) {
+      const ps = learn.play;
+      if (ps.over) return ps.endMsg || "Game over.";
+      if (ps.thinking) return "Stockfish is thinking…";
+      if (ps.note) return ps.note;
+      return "Free play — you're Black vs Stockfish. Your move!";
+    }
     if (learn.wrong && learn.step < n) {
       return `Not quite — this course recommends playing ${describeMove(line.moves[learn.step])}.`;
     }
@@ -630,35 +1114,63 @@
   function updateLearnUI() {
     const line = currentLine();
     const n = line.moves.length;
+    const playing = learn.mode === "play" && !!learn.play;
+    const study = learn.mode === "study";
+    const ps = learn.play;
+    const g = playing ? ps.game : null;
+
     coachTextEl.textContent = coachComment();
-    tryAgainBtn.hidden = !learn.wrong;
-    learnPlyEl.textContent = `${learn.step} / ${n}`;
+    tryAgainBtn.hidden = playing || !learn.wrong;
+    if (playing) {
+      const plies = g.history().length;
+      learnPlyEl.textContent = `${plies} plies`;
+    } else {
+      learnPlyEl.textContent = `${learn.step} / ${n}`;
+    }
     lineCountEl.textContent = `#${learn.lineIdx + 1} / ${COURSE.lines.length}`;
     lineSelectEl.value = String(learn.lineIdx);
 
-    const study = learn.mode === "study";
     learnPrevEl.hidden = !study;
     learnNextEl.hidden = !study;
-    learnTrainEl.hidden = !study && learn.step < n;
+    learnPlayEl.hidden = playing || !(learn.step >= n && !line.mate);
+    learnTrainEl.hidden = playing || (!study && learn.step < n);
     learnTrainEl.textContent = study ? "Train as Black" : "Train again";
     learnStudyEl.hidden = study;
+    learnStudyEl.textContent = playing ? "Stop free play" : "Back to study";
     learnPrevEl.disabled = learn.step <= 0;
     learnNextEl.disabled = learn.step >= n;
 
     const exp = nextExpected(line);
-    if (study) {
+    if (playing) {
+      if (ps.over) {
+        const playerWon = g.in_checkmate() && g.turn() === "w";
+        learnStatusEl.textContent = playerWon ? "Checkmate — you beat Stockfish! 🏆"
+          : g.in_checkmate() ? "Checkmate — Stockfish wins" : "Game over";
+        learnStatusEl.className = playerWon ? "status win" : "status warn";
+        learnHintEl.textContent = "Stop free play to go back to the line";
+      } else if (ps.thinking) {
+        learnStatusEl.textContent = "Free play vs Stockfish — engine thinking…";
+        learnStatusEl.className = "status";
+        learnHintEl.textContent = "You are Black · Stockfish replies as White";
+      } else {
+        learnStatusEl.textContent = "Free play vs Stockfish — your move";
+        learnStatusEl.className = "status";
+        learnHintEl.textContent = "Tap a black piece, then its square";
+      }
+    } else if (study) {
       if (learn.step >= n) {
         learnStatusEl.textContent = line.mate ? "Checkmate — that's the trap ✓" : "End of the line";
         learnStatusEl.className = line.mate ? "status win" : "status";
+        learnHintEl.textContent = line.mate ? "Train again or switch to the opening line" : "Train again, play it out vs Stockfish, or switch lines";
       } else {
         learnStatusEl.textContent = "Study mode — step through the line";
         learnStatusEl.className = "status";
+        learnHintEl.textContent = "Use ◀ Prev / Next ▶ to step through";
       }
-      learnHintEl.textContent = "Use ◀ Prev / Next ▶ to step through";
     } else if (!exp) {
       learnStatusEl.textContent = "Line complete ✓";
       learnStatusEl.className = "status win";
-      learnHintEl.textContent = "Train again or switch to the other line";
+      learnHintEl.textContent = line.mate ? "Train again or switch to the opening line" : "Train again, continue vs Stockfish, or switch lines";
     } else if (exp.color === "w") {
       learnStatusEl.textContent = "Watch White's move…";
       learnStatusEl.className = "status";
@@ -672,6 +1184,8 @@
       learnStatusEl.className = "status";
       learnHintEl.textContent = "Tap a black piece, then its square";
     }
+
+    if (!playing) evalLearnPosition();
   }
 
   function updateProgress() {
@@ -682,6 +1196,9 @@
   function selectLine(i) {
     clearTimeout(learn.timer);
     learn.timer = null;
+    if (learn.play) learn.play.token += 1;
+    learn.play = null;
+    learnEvalFen = null;
     learn.lineIdx = i;
     learn.mode = "study";
     learn.step = 0;
@@ -744,6 +1261,8 @@
   function startTrain() {
     clearTimeout(learn.timer);
     learn.timer = null;
+    if (learn.play) learn.play.token += 1;
+    learn.play = null;
     learn.mode = "train";
     learn.step = 0;
     learn.selected = null;
@@ -758,6 +1277,9 @@
   function backToStudy() {
     clearTimeout(learn.timer);
     learn.timer = null;
+    if (learn.play) learn.play.token += 1;
+    learn.play = null;
+    learnEvalFen = null;
     learn.autoPending = false;
     learn.mode = "study";
     learn.selected = null;
@@ -790,7 +1312,11 @@
   });
 
   learnTrainEl.addEventListener("click", startTrain);
-  learnStudyEl.addEventListener("click", backToStudy);
+  learnPlayEl.addEventListener("click", startFreePlay);
+  learnStudyEl.addEventListener("click", () => {
+    if (learn.mode === "play") stopFreePlay();
+    else backToStudy();
+  });
 
   tryAgainBtn.addEventListener("click", () => {
     learn.wrong = false;
@@ -801,7 +1327,12 @@
 
   learnBoardEl.addEventListener("click", (ev) => {
     const el = ev.target.closest(".sq");
-    if (!el || learn.mode !== "train") return;
+    if (!el) return;
+    if (learn.mode === "play") {
+      onPlaySquare(el.dataset.square);
+      return;
+    }
+    if (learn.mode !== "train") return;
     const line = currentLine();
     const exp = nextExpected(line);
     if (!exp || exp.color !== "b" || learn.autoPending) return;
