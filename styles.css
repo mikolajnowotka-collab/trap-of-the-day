@@ -38,6 +38,8 @@
 html, body { margin: 0; padding: 0; }
 
 body {
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--text);
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -61,6 +63,7 @@ body {
 
 main, header, footer { position: relative; z-index: 1; }
 header.topbar { z-index: 40; }
+main { flex: 1; width: 100%; }
 
 h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .how-n {
   font-family: "Oswald", "Inter", sans-serif;
@@ -68,9 +71,10 @@ h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .h
 
 /* ---------------------------------------------------------------- top bar */
 .topbar {
-  max-width: 1120px;
+  width: 100%;
+  max-width: 1720px;
   margin: 0 auto;
-  padding: 20px 20px 8px;
+  padding: 20px clamp(16px, 2.4vw, 40px) 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -149,8 +153,8 @@ h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .h
 
 /* ---------------------------------------------------------------- hero */
 .hero {
-  max-width: 760px;
-  margin: 22px auto 6px;
+  max-width: 900px;
+  margin: 20px auto 6px;
   padding: 0 20px;
   text-align: center;
 }
@@ -201,9 +205,10 @@ h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .h
 
 /* ---------------------------------------------------------------- layout */
 .game {
-  max-width: 1120px;
+  width: 100%;
+  max-width: 1720px;
   margin: 22px auto 0;
-  padding: 0 20px;
+  padding: 0 clamp(16px, 2.4vw, 40px);
   display: grid;
   grid-template-columns: 1fr;
   gap: 22px;
@@ -564,9 +569,10 @@ h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .h
 
 /* ---------------------------------------------------------------- how strip */
 .how {
-  max-width: 1120px;
+  width: 100%;
+  max-width: 1720px;
   margin: 30px auto 0;
-  padding: 0 20px;
+  padding: 0 clamp(16px, 2.4vw, 40px);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 14px;
@@ -597,9 +603,10 @@ h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .h
 
 /* ---------------------------------------------------------------- footer */
 footer {
-  max-width: 1120px;
+  width: 100%;
+  max-width: 1720px;
   margin: 26px auto 0;
-  padding: 16px 20px 34px;
+  padding: 16px clamp(16px, 2.4vw, 40px) 34px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -615,7 +622,7 @@ footer a:hover { text-decoration: underline; }
 
 /* ---------------------------------------------------------------- desktop */
 @media (min-width: 980px) {
-  .game { grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: 30px; }
+  .game { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(22px, 2.2vw, 40px); }
   .board-col { margin: 0; max-width: none; }
   .side-col { margin: 0; max-width: none; }
   .topbar { padding-top: 26px; }
@@ -766,7 +773,7 @@ body[data-theme="ember"] { --sq-light: #f3e3b3; --sq-dark: #b4714f; }
 .mv:disabled { cursor: default; }
 .mv:disabled:hover { border-color: transparent; }
 
-.line-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.line-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; margin-top: 12px; }
 .line-card {
   text-align: left;
   background: rgba(9, 19, 16, 0.55);
@@ -801,6 +808,62 @@ body[data-theme="ember"] { --sq-light: #f3e3b3; --sq-dark: #b4714f; }
   .clock.small { font-size: 26px; min-width: 80px; }
   .line-grid { grid-template-columns: 1fr; }
   .look-pop { right: -8px; }
+}
+
+
+/* ---------------------------------------------------------------- wide screens: fill the page */
+@media (min-width: 1500px) {
+  .game { grid-template-columns: minmax(0, 840px) minmax(0, 1fr); }
+}
+
+@media (min-width: 1400px) {
+  .hero h1 { font-size: clamp(60px, 4.4vw, 86px); }
+  .hero .sub { font-size: 18px; max-width: 760px; }
+  .overline { font-size: 13px; }
+  .logo-badge { width: 54px; height: 54px; border-radius: 16px; }
+  .logo-badge img { width: 40px; height: 40px; border-radius: 12px; }
+  .brand-name { font-size: 23px; }
+  .brand-sub { font-size: 12px; }
+  .mainnav { margin-top: 14px; }
+  .navtab { font-size: 15px; padding: 11px 24px; }
+  .chip-btn { font-size: 14px; padding: 9px 15px; }
+  .streak { font-size: 15px; padding: 9px 16px; }
+  .hud { padding: 16px 22px; border-radius: 20px; }
+  .clock { font-size: 58px; min-width: 200px; }
+  .clock.small { font-size: 40px; min-width: 120px; }
+  .status { font-size: 17px; }
+  .penalty { font-size: 13.5px; }
+  .card { padding: 22px 26px; border-radius: 24px; }
+  .result-kicker { font-size: 12.5px; }
+  .result-title { font-size: 36px; }
+  .result.solved .result-title { font-size: 52px; }
+  .result-text { font-size: 16px; }
+  .lb-head h2 { font-size: 28px; }
+  .tab { font-size: 13.5px; padding: 6px 14px; }
+  .lb-row { grid-template-columns: 30px 38px 1fr auto auto; padding: 10px 12px; gap: 12px; }
+  .lb-name { font-size: 17px; }
+  .lb-time { font-size: 22px; }
+  .lb-streak { font-size: 14px; min-width: 54px; }
+  .lb-avatar { width: 36px; height: 36px; font-size: 16px; }
+  .lb-foot { font-size: 12.5px; }
+  .btn { font-size: 16px; padding: 12px 22px; }
+  .cta { padding: 20px 24px; }
+  .cta-title { font-size: 24px; }
+  .cta-kicker { font-size: 12px; }
+  .how { margin-top: 36px; gap: 18px; }
+  .how-card { padding: 20px 22px; }
+  .how-card h3 { font-size: 22px; }
+  .how-card p { font-size: 15px; }
+  .how-n { width: 34px; height: 34px; font-size: 16px; }
+  footer { font-size: 13.5px; }
+  .mv { font-size: 15.5px; padding: 8px 11px; }
+  .mv-no { font-size: 13px; }
+  .line-card { padding: 12px 14px; }
+  .lc-name { font-size: 17px; }
+  .lc-tag { font-size: 10.5px; }
+  .lc-done { font-size: 11.5px; }
+  .moves-badge { font-size: 12px; }
+  .move-list { max-height: 340px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
