@@ -548,7 +548,7 @@
   goLearn.addEventListener("click", () => setView("learn"));
 
   // =====================================================================
-  //  LEARN — Budapest Gambit (12 lines, own material)
+  //  LEARN — Budapest Gambit: Opening line + Trap line (coach mode)
   // =====================================================================
   const COURSE = window.TOTD_COURSE;
   const LEARN_KEY = "totd-learned";
@@ -558,15 +558,12 @@
   const learnPlyEl = document.getElementById("learnPly");
   const learnStatusEl = document.getElementById("learnStatus");
   const learnHintEl = document.getElementById("learnHint");
-  const learnTagEl = document.getElementById("learnTag");
-  const learnNameEl = document.getElementById("learnName");
-  const learnNoteEl = document.getElementById("learnNote");
-  const coachActionEl = document.getElementById("coachAction");
+  const coachTextEl = document.getElementById("coachText");
+  const tryAgainBtn = document.getElementById("tryAgainBtn");
   const learnPrevEl = document.getElementById("learnPrev");
   const learnNextEl = document.getElementById("learnNext");
   const learnTrainEl = document.getElementById("learnTrain");
   const learnStudyEl = document.getElementById("learnStudy");
-  const moveListEl = document.getElementById("moveList");
   const courseProgressEl = document.getElementById("courseProgress");
   const lineSelectEl = document.getElementById("lineSelect");
   const lineCountEl = document.getElementById("lineCount");
@@ -579,6 +576,7 @@
     autoPending: false,
     popSq: null,
     timer: null,
+    wrong: false,
     learned: loadJson(LEARN_KEY, {}),
   };
 
@@ -619,39 +617,21 @@
     return `${base} to ${mv.to}`;
   }
 
-  function coachActionText() {
+  function coachComment() {
     const line = currentLine();
-    const exp = nextExpected(line);
-    const study = learn.mode === "study";
-    if (!exp) {
-      if (study) return line.mate ? "Checkmate — the trap works." : "End of the line.";
-      return "Line complete — you played every Black move.";
+    const n = line.moves.length;
+    if (learn.wrong && learn.step < n) {
+      return `Not quite — this course recommends playing ${describeMove(line.moves[learn.step])}.`;
     }
-    if (study) return (exp.color === "w" ? "White plays " : "Play ") + describeMove(exp) + ".";
-    if (exp.color === "w") return "White plays " + describeMove(exp) + ".";
-    return "Your move — find Black's move.";
-  }
-
-  function renderMoveList() {
-    const line = currentLine();
-    const out = [];
-    line.moves.forEach((mv, idx) => {
-      if (mv.color === "w") out.push(`<span class="mv-no">${idx / 2 + 1}.</span>`);
-      const cls = ["mv"];
-      if (learn.step > idx) cls.push("done");
-      if (idx === learn.step - 1) cls.push("cur");
-      out.push(`<button class="${cls.join(" ")}" type="button" data-i="${idx}" ${learn.mode === "train" ? "disabled" : ""}>${escapeHtml(mv.san)}</button>`);
-    });
-    moveListEl.innerHTML = out.join("");
+    if (learn.step >= n) return line.finish;
+    return line.comments[learn.step] || (line.moves[learn.step].color === "w" ? "White moves." : "Play Black's move.");
   }
 
   function updateLearnUI() {
     const line = currentLine();
     const n = line.moves.length;
-    learnTagEl.textContent = line.tag;
-    learnNameEl.textContent = line.name;
-    learnNoteEl.textContent = line.note;
-    coachActionEl.textContent = coachActionText();
+    coachTextEl.textContent = coachComment();
+    tryAgainBtn.hidden = !learn.wrong;
     learnPlyEl.textContent = `${learn.step} / ${n}`;
     lineCountEl.textContent = `#${learn.lineIdx + 1} / ${COURSE.lines.length}`;
     lineSelectEl.value = String(learn.lineIdx);
@@ -668,21 +648,25 @@
     const exp = nextExpected(line);
     if (study) {
       if (learn.step >= n) {
-        learnStatusEl.textContent = line.mate ? "Checkmate — that's the trap ✓" : "End of line";
+        learnStatusEl.textContent = line.mate ? "Checkmate — that's the trap ✓" : "End of the line";
         learnStatusEl.className = line.mate ? "status win" : "status";
       } else {
         learnStatusEl.textContent = "Study mode — step through the line";
         learnStatusEl.className = "status";
       }
-      learnHintEl.textContent = "Use ◀ Prev / Next ▶ or tap a move in the coach card";
+      learnHintEl.textContent = "Use ◀ Prev / Next ▶ to step through";
     } else if (!exp) {
       learnStatusEl.textContent = "Line complete ✓";
       learnStatusEl.className = "status win";
-      learnHintEl.textContent = "Train again or pick another line";
+      learnHintEl.textContent = "Train again or switch to the other line";
     } else if (exp.color === "w") {
       learnStatusEl.textContent = "Watch White's move…";
       learnStatusEl.className = "status";
       learnHintEl.textContent = "Black's reply comes next";
+    } else if (learn.wrong) {
+      learnStatusEl.textContent = "Not the move — try again";
+      learnStatusEl.className = "status warn";
+      learnHintEl.textContent = "Tap a black piece, then its square";
     } else {
       learnStatusEl.textContent = "Your move — play Black's move";
       learnStatusEl.className = "status";
@@ -704,8 +688,8 @@
     learn.selected = null;
     learn.popSq = null;
     learn.autoPending = false;
+    learn.wrong = false;
     renderLearnBoard();
-    renderMoveList();
     updateLearnUI();
   }
 
@@ -713,9 +697,9 @@
     learn.step += 1;
     learn.popSq = mv.to;
     learn.selected = null;
+    learn.wrong = false;
     Sound.place(mv.piece, mv.color);
     renderLearnBoard();
-    renderMoveList();
     updateLearnUI();
   }
 
@@ -754,7 +738,6 @@
       learn.autoPending = false;
       updateLearnUI();
       renderLearnBoard();
-      renderMoveList();
     }
   }
 
@@ -766,9 +749,9 @@
     learn.selected = null;
     learn.popSq = null;
     learn.autoPending = false;
+    learn.wrong = false;
     updateLearnUI();
     renderLearnBoard();
-    renderMoveList();
     advanceTrain();
   }
 
@@ -778,19 +761,19 @@
     learn.autoPending = false;
     learn.mode = "study";
     learn.selected = null;
+    learn.wrong = false;
     learn.step = Math.min(learn.step, currentLine().moves.length);
     updateLearnUI();
     renderLearnBoard();
-    renderMoveList();
   }
 
   learnPrevEl.addEventListener("click", () => {
     if (learn.mode !== "study" || learn.step <= 0) return;
     learn.step -= 1;
     learn.popSq = null;
+    learn.wrong = false;
     Sound.click();
     renderLearnBoard();
-    renderMoveList();
     updateLearnUI();
   });
 
@@ -800,25 +783,19 @@
     const mv = line.moves[learn.step];
     learn.step += 1;
     learn.popSq = mv.to;
+    learn.wrong = false;
     Sound.place(mv.piece, mv.color);
     renderLearnBoard();
-    renderMoveList();
     updateLearnUI();
   });
 
   learnTrainEl.addEventListener("click", startTrain);
   learnStudyEl.addEventListener("click", backToStudy);
 
-  moveListEl.addEventListener("click", (ev) => {
-    const btn = ev.target.closest(".mv");
-    if (!btn || learn.mode !== "study" || btn.classList.contains("empty")) return;
-    const i = Number(btn.dataset.i);
-    learn.step = i + 1;
+  tryAgainBtn.addEventListener("click", () => {
+    learn.wrong = false;
     learn.selected = null;
-    learn.popSq = null;
-    Sound.click();
     renderLearnBoard();
-    renderMoveList();
     updateLearnUI();
   });
 
@@ -857,12 +834,11 @@
       advanceTrain();
     } else {
       learn.selected = null;
+      learn.wrong = true;
       renderLearnBoard();
       shakeBoard(learnBoardEl);
       Sound.wrong();
-      toastOn(learnToastEl, "Not the move — try again", "warn", 1400);
-      learnStatusEl.textContent = "Not Black's move here — try again";
-      learnStatusEl.className = "status warn";
+      updateLearnUI();
     }
   });
 
@@ -877,10 +853,9 @@
   }
   const goLearnTitle = document.getElementById("goLearnTitle");
   if (goLearnTitle && COURSE) {
-    goLearnTitle.textContent = `Learn the Budapest Gambit — ${COURSE.lines.length} lines in the Learn tab →`;
+    goLearnTitle.textContent = "Learn the Budapest Gambit — opening line + trap line in the Learn tab →";
   }
   renderLearnBoard();
-  renderMoveList();
   updateLearnUI();
   updateProgress();
 
