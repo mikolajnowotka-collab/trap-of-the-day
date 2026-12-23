@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Trap of the Day — Checkmate Quest</title>
+  <meta name="description" content="One chess trap a day. Same board for everyone — find the move, beat the clock, top the leaderboard." />
+  <meta name="theme-color" content="#091310" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="https://www.chessreps.com" target="_blank" rel="noopener">
+      <span class="logo-badge"><img src="pieces/wN.svg" alt="" /></span>
+      <span class="brand-text">
+        <span class="brand-name">CHECKMATE QUEST</span>
+        <span class="brand-sub">TRAP OF THE DAY</span>
+      </span>
+    </a>
+    <div class="streak" id="streakPill" title="Your streak">
+      <span class="flame">🔥</span><span class="streak-label"><span id="streakVal">0</span>-day streak</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="overline"><span class="live-dot"></span>TRAP OF THE DAY <span class="sep">·</span> <span id="issueNo">#1</span></div>
+      <h1>The Kieninger Trap</h1>
+      <p class="sub">Budapest Gambit · Black to move — find the trap.</p>
+    </section>
+
+    <section class="game">
+      <div class="board-col">
+        <div class="board-frame">
+          <div class="board" id="board" role="grid" aria-label="Chess board — Black to move"></div>
+          <div class="toast" id="toast" aria-live="polite"></div>
+        </div>
+
+        <div class="hud">
+          <div class="clock" id="timer">0:00.0</div>
+          <div class="hud-right">
+            <div class="status" id="status">Black to move · find the trap</div>
+            <div class="penalty" id="penaltyNote">+10s per wrong move · no hints</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" id="resetBtn" type="button" hidden>Play again</button>
+        </div>
+      </div>
+
+      <aside class="side-col">
+        <section class="card result" id="resultCard">
+          <div class="result-kicker" id="resKicker">TODAY'S TRAP</div>
+          <div class="result-title" id="resTitle">Mate in 1</div>
+          <p class="result-text" id="resText">Tap a black piece, then tap its square. One ranked try — every wrong move adds 10 seconds.</p>
+          <button class="btn gold" id="shareBtn" type="button" hidden>Copy result</button>
+        </section>
+
+        <section class="card leaderboard">
+          <div class="lb-head">
+            <h2>Leaderboard</h2>
+            <div class="tabs" role="tablist" aria-label="Leaderboard period">
+              <button class="tab active" data-tab="today" role="tab" aria-selected="true">Today</button>
+              <button class="tab" data-tab="week" role="tab" aria-selected="false">This week</button>
+              <button class="tab" data-tab="all" role="tab" aria-selected="false">All-time</button>
+            </div>
+          </div>
+          <ol class="lb-list" id="lbList"></ol>
+          <div class="lb-foot" id="lbFoot">Preview board — sample players. Live scores connect with real accounts next.</div>
+        </section>
+
+        <a class="cta" href="https://www.chessreps.com/opening/crazy-budapest-gambit-77jml9r" target="_blank" rel="noopener">
+          <span class="cta-kicker">WANT THE WHOLE OPENING?</span>
+          <span class="cta-title">Train the Budapest Gambit — 32 lines on Chessreps →</span>
+        </a>
+      </aside>
+    </section>
+
+    <section class="how">
+      <div class="how-card">
+        <div class="how-n">1</div>
+        <h3>Same board for everyone</h3>
+        <p>One trap drops every day at 00:00 UTC. No hints, no do-overs.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-n">2</div>
+        <h3>Beat the clock</h3>
+        <p>The timer starts the moment the board appears. Each wrong move costs +10s.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-n">3</div>
+        <h3>Top the board</h3>
+        <p>Fastest solve wins the day. Keep a streak, share your result, come back tomorrow.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Checkmate Quest — one trap a day.</span>
+    <span class="foot-links">
+      <a href="https://www.instagram.com/reel/DhTYU9Sipe7/" target="_blank" rel="noopener">Today's reel</a>
+      <span class="sep">·</span>
+      <a href="https://www.chessreps.com" target="_blank" rel="noopener">Chessreps</a>
+    </span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
