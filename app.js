@@ -802,6 +802,7 @@
   const viewDaily = document.getElementById("viewDaily");
   const viewLearn = document.getElementById("viewLearn");
   const viewKnowledge = document.getElementById("viewKnowledge");
+  const viewReel = document.getElementById("viewReel");
   const goLearn = document.getElementById("goLearn");
   const brandHome = document.getElementById("brandHome");
   const knowledgeGrid = document.getElementById("knowledgeGrid");
@@ -810,14 +811,19 @@
   let activeView = "daily";
 
   function setView(name) {
-    if (name !== "daily" && name !== "learn" && name !== "knowledge") name = "daily";
+    if (name !== "daily" && name !== "learn" && name !== "knowledge" && name !== "reel") name = "daily";
     if (name !== "daily") pauseClock();
     if (name === "daily" && lastView !== "daily") resumeClock();
+    if (name !== "reel") {
+      stopReelPlay();
+      document.body.classList.remove("reel-focus");
+    }
     lastView = name;
     activeView = name;
     viewDaily.hidden = name !== "daily";
     viewLearn.hidden = name !== "learn";
     viewKnowledge.hidden = name !== "knowledge";
+    viewReel.hidden = name !== "reel";
     document.querySelectorAll(".navtab").forEach((b) => {
       const on = b.dataset.view === name;
       b.classList.toggle("active", on);
@@ -836,6 +842,8 @@
       pausePlayForView();
     }
     window.scrollTo(0, 0);
+    if (name === "reel") onReelShown();
+    else if (document.body.classList.contains("reel-focus")) document.body.classList.remove("reel-focus");
   }
 
   document.querySelectorAll(".navtab").forEach((b) => {
@@ -1525,8 +1533,340 @@
   }
 
   // =====================================================================
+  //  REEL MODE — 9:16 presentation studio for recording trap Reels
+  // =====================================================================
+  const REEL = window.TOTD_REEL;
+  const reelStageEl = document.getElementById("reelStage");
+  const reelBoardEl = document.getElementById("reelBoard");
+  const reelArrowsEl = document.getElementById("reelArrows");
+  const reelBadgesEl = document.getElementById("reelBadges");
+  const reelCaptionEl = document.getElementById("reelCaption");
+  const reelProgressEl = document.getElementById("reelProgress");
+  const reelStepBadge = document.getElementById("reelStepBadge");
+  const reelEvalEl = document.getElementById("reelEval");
+  const reelEvalFill = document.getElementById("reelEvalFill");
+  const reelEvalTag = document.getElementById("reelEvalTag");
+  const reelPlayBtn = document.getElementById("reelPlayBtn");
+  const reelPrevBtn = document.getElementById("reelPrevBtn");
+  const reelNextBtn = document.getElementById("reelNextBtn");
+  const reelResetBtn = document.getElementById("reelResetBtn");
+  const reelFocusBtn = document.getElementById("reelFocusBtn");
+  const reelFullBtn = document.getElementById("reelFullBtn");
+  const reelRecBtn = document.getElementById("reelRecBtn");
+  const reelControlsEl = document.getElementById("reelControls");
+  const reelSpeedBtns = Array.from(document.querySelectorAll(".speed-btn"));
+  let reelRecorder = null;
+  let reelRecChunks = [];
+
+  const REEL_SPEED_KEY = "totd-reel-speed";
+  const reel = {
+    step: 0,
+    playing: false,
+    speed: 1.5,
+    timer: null,
+    rendered: false,
+  };
+  try {
+    const savedSpeed = parseFloat(localStorage.getItem(REEL_SPEED_KEY));
+    if (savedSpeed === 1 || savedSpeed === 1.5 || savedSpeed === 2 || savedSpeed === 3) reel.speed = savedSpeed;
+  } catch (e) { /* ignore */ }
+
+  function reelMoveCount() { return REEL ? REEL.steps.length - 1 : 0; }
+
+  function reelSquarePoint(sq) {
+    const f = FILES.indexOf(sq[0]);
+    const r = 8 - parseInt(sq[1], 10);
+    return [f + 0.5, r + 0.5];
+  }
+
+  function renderReelArrows(arrows) {
+    if (!arrows || !arrows.length) { reelArrowsEl.innerHTML = ""; return; }
+    let out = "";
+    arrows.forEach((a, idx) => {
+      const [x1, y1] = reelSquarePoint(a.from);
+      const [x2, y2] = reelSquarePoint(a.to);
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const sx = x1 + ux * 0.12, sy = y1 + uy * 0.12;
+      const tipX = x2 - ux * 0.10, tipY = y2 - uy * 0.10;
+      const headLen = 0.42, headW = 0.30;
+      const bx = tipX - ux * headLen, by = tipY - uy * headLen;
+      const px = -uy, py = ux;
+      const p1x = bx + px * headW, p1y = by + py * headW;
+      const p2x = bx - px * headW, p2y = by - py * headW;
+      out += `<g class="reel-arrow ${a.color}" style="animation-delay:${idx * 70}ms">`
+        + `<line class="reel-arrow-line" x1="${sx.toFixed(3)}" y1="${sy.toFixed(3)}" x2="${bx.toFixed(3)}" y2="${by.toFixed(3)}" />`
+        + `<polygon class="reel-arrow-head" points="${tipX.toFixed(3)},${tipY.toFixed(3)} ${p1x.toFixed(3)},${p1y.toFixed(3)} ${p2x.toFixed(3)},${p2y.toFixed(3)}" />`
+        + `</g>`;
+    });
+    reelArrowsEl.innerHTML = out;
+  }
+
+  function renderReelBadge(badge) {
+    if (!badge) { reelBadgesEl.innerHTML = ""; return; }
+    const f = FILES.indexOf(badge.square[0]);
+    const r = 8 - parseInt(badge.square[1], 10);
+    const left = (((f + 1) / 8) * 100).toFixed(2);
+    const top = ((r / 8) * 100).toFixed(2);
+    const cls = badge.text === "!!" ? "b-great" : badge.text === "??" ? "b-blunder" : badge.text === "?" ? "b-ques" : "b-good";
+    reelBadgesEl.innerHTML = `<span class="reel-badge ${cls}" style="left:${left}%;top:${top}%">${escapeHtml(badge.text)}</span>`;
+  }
+
+  function playReelSound(kind, step) {
+    if (kind === "capture") Sound.capture();
+    else if (kind === "check") Sound.check();
+    else if (kind === "blunder") Sound.wrong();
+    else if (kind === "mate") Sound.win();
+    else if (kind === "move" && step) Sound.place(step.piece, step.color);
+  }
+
+  function renderReel() {
+    if (!REEL) return;
+    const d = REEL.steps[reel.step];
+    const map = parseFen(d.fen);
+    const last = reel.step > 0 && d.from ? { from: d.from, to: d.to } : null;
+    reelBoardEl.innerHTML = boardHtml(map, {
+      last,
+      checkSq: d.check || null,
+      popSq: reel.step > 0 ? d.to : null,
+    });
+    renderReelArrows(d.arrows);
+    renderReelBadge(d.badge);
+    const capCls = "reel-caption" + (d.badge && d.badge.text === "??" ? " blunder" : d.badge && d.badge.text === "!!" ? " brilliant" : "");
+    reelCaptionEl.className = "reel-caption";
+    void reelCaptionEl.offsetWidth;
+    reelCaptionEl.className = capCls + " pop";
+    reelCaptionEl.innerHTML = `<span class="cap-text">${d.label ? `<span class="move">${escapeHtml(d.label)}</span>` : ""}${escapeHtml(d.note)}</span>`;
+    const ev = d.eval || { share: 0.5, label: "…" };
+    const share = Math.max(0, Math.min(1, ev.share == null ? 0.5 : ev.share));
+    reelEvalFill.style.height = `${(1 - share) * 100}%`;
+    reelEvalTag.textContent = ev.label || "…";
+    const blackWins = (ev.mate != null && ev.mate < 0) || (ev.mate === 0 && ev.turn === "w");
+    reelEvalEl.classList.toggle("mate-black", !!blackWins);
+    reelEvalEl.setAttribute("aria-label", "Stockfish evaluation: " + (ev.label || "…"));
+    reel.rendered = true;
+    updateReelControls();
+  }
+
+  function updateReelControls() {
+    if (!REEL) return;
+    const n = reelMoveCount();
+    reelStepBadge.textContent = `${reel.step} / ${n}`;
+    reelPrevBtn.disabled = reel.step <= 0;
+    reelNextBtn.disabled = reel.step >= n;
+    reelPlayBtn.textContent = reel.playing ? "⏸ Pause" : (reel.step >= n ? "▶ Replay" : "▶ Play Trap");
+    reelPlayBtn.setAttribute("aria-pressed", reel.playing ? "true" : "false");
+    reelSpeedBtns.forEach((b) => {
+      const on = parseFloat(b.dataset.speed) === reel.speed;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    if (reelProgressEl) {
+      reelProgressEl.querySelectorAll(".reel-seg").forEach((seg, i) => {
+        seg.classList.toggle("done", i < reel.step);
+        seg.classList.toggle("cur", i === reel.step - 1);
+      });
+    }
+    const focused = document.body.classList.contains("reel-focus");
+    reelFocusBtn.innerHTML = focused
+      ? '👁 Show UI <span class="kbd">H</span>'
+      : '👁 Hide UI <span class="kbd">H</span>';
+    if (reelRecBtn) {
+      const recording = !!(reelRecorder && reelRecorder.state === "recording");
+      reelRecBtn.textContent = recording ? "⏹ Stop rec" : "⏺ Record";
+      reelRecBtn.classList.toggle("rec-on", recording);
+      reelRecBtn.setAttribute("aria-pressed", recording ? "true" : "false");
+    }
+  }
+
+  async function toggleReelRecording() {
+    if (reelRecorder && reelRecorder.state === "recording") {
+      reelRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === "undefined") {
+      if (reelRecBtn) {
+        reelRecBtn.disabled = true;
+        reelRecBtn.title = "This browser cannot record the screen — use OBS or your recorder.";
+      }
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+      const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+        .find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8000000 } : undefined);
+      reelRecorder = rec;
+      reelRecChunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) reelRecChunks.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach((tr) => { try { tr.stop(); } catch (e) { /* ignore */ } });
+        const blob = new Blob(reelRecChunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "checkmate-quest-kieninger-trap.webm";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        reelRecorder = null;
+        reelRecChunks = [];
+        updateReelControls();
+      };
+      const track = stream.getVideoTracks()[0];
+      if (track) track.addEventListener("ended", () => { if (reelRecorder && reelRecorder.state === "recording") reelRecorder.stop(); });
+      rec.start();
+      updateReelControls();
+    } catch (err) {
+      // picker cancelled or permission denied
+      updateReelControls();
+    }
+  }
+
+  function stopReelPlay() {
+    reel.playing = false;
+    if (reel.timer) { clearTimeout(reel.timer); reel.timer = null; }
+    if (REEL) updateReelControls();
+  }
+
+  function reelGo(step, opts) {
+    const o = opts || {};
+    const n = reelMoveCount();
+    const target = Math.max(0, Math.min(n, step));
+    const prev = reel.step;
+    if (target === prev && !o.force) return false;
+    reel.step = target;
+    renderReel();
+    if (o.sound && target > prev && target > 0) {
+      const d = REEL.steps[target];
+      playReelSound(d.sound, d);
+    }
+    return true;
+  }
+
+  function reelNext() { return reelGo(reel.step + 1, { sound: true }); }
+
+  function reelPrev() {
+    stopReelPlay();
+    return reelGo(reel.step - 1, { sound: false });
+  }
+
+  function reelTick() {
+    if (!reel.playing) return;
+    const n = reelMoveCount();
+    if (reel.step >= n) { stopReelPlay(); return; }
+    reelGo(reel.step + 1, { sound: true });
+    if (reel.step >= n) { stopReelPlay(); return; }
+    reel.timer = setTimeout(reelTick, reel.speed * 1000);
+  }
+
+  function startReelPlay() {
+    if (!REEL || reel.playing) return;
+    if (reel.step >= reelMoveCount()) reelGo(0, { force: true });
+    reel.playing = true;
+    updateReelControls();
+    if (reel.timer) clearTimeout(reel.timer);
+    reel.timer = setTimeout(reelTick, 420);
+  }
+
+  function toggleReelPlay() {
+    if (reel.playing) stopReelPlay();
+    else startReelPlay();
+  }
+
+  function layoutReel() {
+    if (activeView !== "reel" || !reelStageEl) return;
+    const FW = 1080, FH = 1920;
+    const focus = document.body.classList.contains("reel-focus");
+    let availW, availH;
+    if (focus) {
+      availW = window.innerWidth - 16;
+      availH = window.innerHeight - 16;
+    } else {
+      const studio = reelStageEl.parentElement;
+      const rect = studio.getBoundingClientRect();
+      availH = window.innerHeight - Math.max(0, rect.top) - 14;
+      if (window.innerWidth <= 980) {
+        availW = studio.clientWidth - 8;
+        availH = Math.max(260, Math.min(availH, window.innerHeight * 0.68));
+      } else {
+        const controlsW = reelControlsEl ? reelControlsEl.offsetWidth : 344;
+        availW = studio.clientWidth - controlsW - 34;
+      }
+    }
+    const scale = Math.max(0.12, Math.min(availW / FW, availH / FH));
+    reelStageEl.style.setProperty("--reel-scale", scale.toFixed(4));
+  }
+
+  function setReelFocus(on) {
+    document.body.classList.toggle("reel-focus", !!on);
+    updateReelControls();
+    requestAnimationFrame(layoutReel);
+  }
+
+  function toggleReelFocus() {
+    setReelFocus(!document.body.classList.contains("reel-focus"));
+  }
+
+  function onReelShown() {
+    if (!REEL) return;
+    if (!reel.rendered) renderReel();
+    requestAnimationFrame(() => { layoutReel(); requestAnimationFrame(layoutReel); });
+  }
+
+  function initReel() {
+    if (!REEL) return;
+    document.getElementById("reelHook").textContent = REEL.hook;
+    document.getElementById("reelOverline").textContent = REEL.overline;
+    document.getElementById("reelTitle").textContent = REEL.title;
+    document.getElementById("reelSubtitle").textContent = REEL.subtitle;
+    document.getElementById("reelBrand").textContent = REEL.brand;
+    reelProgressEl.innerHTML = Array.from({ length: reelMoveCount() }, () => '<span class="reel-seg"></span>').join("");
+    reelPlayBtn.addEventListener("click", toggleReelPlay);
+    reelPrevBtn.addEventListener("click", reelPrev);
+    reelNextBtn.addEventListener("click", () => { stopReelPlay(); reelNext(); });
+    reelResetBtn.addEventListener("click", () => { stopReelPlay(); reelGo(0, { force: true }); });
+    reelFocusBtn.addEventListener("click", toggleReelFocus);
+    reelFullBtn.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        setReelFocus(true);
+        if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+    if (reelRecBtn) reelRecBtn.addEventListener("click", toggleReelRecording);
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && activeView === "reel") setReelFocus(false);
+      requestAnimationFrame(layoutReel);
+    });
+    reelSpeedBtns.forEach((b) => {
+      b.addEventListener("click", () => {
+        reel.speed = parseFloat(b.dataset.speed) || 1.5;
+        try { localStorage.setItem(REEL_SPEED_KEY, String(reel.speed)); } catch (e) { /* ignore */ }
+        updateReelControls();
+      });
+    });
+    window.addEventListener("resize", () => { if (activeView === "reel") layoutReel(); });
+    document.addEventListener("keydown", (ev) => {
+      if (activeView !== "reel") return;
+      const tgt = ev.target;
+      if (tgt && /^(INPUT|SELECT|TEXTAREA)$/.test(tgt.tagName)) return;
+      if (ev.key === "h" || ev.key === "H") { ev.preventDefault(); toggleReelFocus(); return; }
+      if (ev.key === "ArrowRight" || ev.key === "ArrowDown") { ev.preventDefault(); stopReelPlay(); reelNext(); return; }
+      if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") { ev.preventDefault(); reelPrev(); return; }
+      if (ev.key === " " || ev.code === "Space") { ev.preventDefault(); toggleReelPlay(); return; }
+      if (ev.key === "r" || ev.key === "R") { ev.preventDefault(); stopReelPlay(); reelGo(0, { force: true }); }
+    });
+    renderReel();
+  }
+
+  // =====================================================================
   //  Boot
   // =====================================================================
+  initReel();
   renderKnowledge();
   if (COURSE) {
     lineSelectEl.innerHTML = COURSE.lines
