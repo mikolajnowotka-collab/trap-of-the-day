@@ -17,9 +17,11 @@
       soft: "sounds/wood_soft.mp3",
       wrong: "sounds/wood_wrong.mp3",
       chime: "sounds/chime.mp3",
+      capture: "sounds/capture.mp3",
+      check: "sounds/check.mp3",
       mate: "sounds/mate.mp3",
     };
-    const VOLS = { white: 0.9, black: 0.9, soft: 0.8, wrong: 0.9, chime: 0.85, mate: 0.95 };
+    const VOLS = { white: 0.9, black: 0.9, soft: 0.8, wrong: 0.9, chime: 0.85, capture: 0.9, check: 0.85, mate: 0.95 };
     let enabled = true;
     try { enabled = localStorage.getItem("totd-sound") !== "off"; } catch (e) { /* ignore */ }
 
@@ -43,6 +45,14 @@
       wrong() { play("wrong"); },
       win() { play("mate"); },
       chime() { play("chime"); },
+      capture() { play("capture"); },
+      check() { play("check"); },
+      /** Pick the matching reel clip for a move that was just played. */
+      move(mv, game) {
+        if (mv && (mv.captured || (mv.flags && String(mv.flags).includes("c")))) play("capture");
+        else if (game && game.in_check()) play("check");
+        else play(mv && mv.color === "w" ? "white" : "black");
+      },
     };
   })();
 
@@ -384,6 +394,8 @@
   const resetBtn = document.getElementById("resetBtn");
   const hintBtn = document.getElementById("hintBtn");
   const dailyPlayBtn = document.getElementById("dailyPlayBtn");
+  const startGate = document.getElementById("startGate");
+  const startBtn = document.getElementById("startBtn");
   const streakVal = document.getElementById("streakVal");
   const lbList = document.getElementById("lbList");
   const statStreak = document.getElementById("statStreak");
@@ -439,7 +451,7 @@
       checkSq: solved ? KING_SQ : null,
       popSq: solved ? SOLUTION.to : null,
       hintSq: !solved && hinted ? SOLUTION.from : null,
-      pickable: !solved ? (sq, p) => isBlack(p) : null,
+      pickable: !solved && hasStarted ? (sq, p) => isBlack(p) : null,
     });
     boardEl.classList.toggle("aiming", !!selected && !solved);
   }
@@ -503,20 +515,27 @@
     hintBtn.hidden = false;
     hintBtn.disabled = false;
     hintBtn.innerHTML = '💡 Hint <span class="btn-cost">−' + HINT_PENALTY + ' pts</span>';
+    startGate.hidden = false;
 
     toastEl.className = "toast";
     renderDailyBoard();
     updateStatsUI();
     renderLeaderboard();
-
-    setTimeout(() => {
-      if (!solved && !hasStarted && activeView === "daily") startClock();
-    }, 450);
     refreshDailyEval();
   }
 
+  function startChallenge() {
+    if (hasStarted || solved) return;
+    startGate.hidden = true;
+    Sound.click();
+    startClock();
+    renderDailyBoard();
+    statusEl.textContent = "Black to move · find the trap";
+    statusEl.className = "status";
+  }
+
   function onSquare(sq) {
-    if (solved) return;
+    if (solved || !hasStarted) return;
     const piece = board[sq];
 
     if (!selected) {
@@ -709,23 +728,30 @@
 
   dailyPlayBtn.addEventListener("click", () => startFreePlayFromDaily());
 
+  startBtn.addEventListener("click", startChallenge);
+
   // =====================================================================
-  //  Views: Daily Trap / Learn
+  //  Views: Daily Trap / Learn / Knowledge Center
   // =====================================================================
   const viewDaily = document.getElementById("viewDaily");
   const viewLearn = document.getElementById("viewLearn");
+  const viewKnowledge = document.getElementById("viewKnowledge");
   const goLearn = document.getElementById("goLearn");
+  const brandHome = document.getElementById("brandHome");
+  const knowledgeGrid = document.getElementById("knowledgeGrid");
+  const knowledgeLearnLink = document.getElementById("knowledgeLearnLink");
   let lastView = "daily";
   let activeView = "daily";
 
   function setView(name) {
-    if (name !== "daily" && name !== "learn") name = "daily";
+    if (name !== "daily" && name !== "learn" && name !== "knowledge") name = "daily";
     if (name !== "daily") pauseClock();
     if (name === "daily" && lastView !== "daily") resumeClock();
     lastView = name;
     activeView = name;
     viewDaily.hidden = name !== "daily";
     viewLearn.hidden = name !== "learn";
+    viewKnowledge.hidden = name !== "knowledge";
     document.querySelectorAll(".navtab").forEach((b) => {
       const on = b.dataset.view === name;
       b.classList.toggle("active", on);
@@ -734,11 +760,14 @@
     if (name === "daily") {
       if (learn.mode === "play") pausePlayForView();
       if (!solved) refreshDailyEval();
+    } else if (name === "learn") {
+      if (learn.mode === "play") resumePlayForView();
+      else {
+        learnEvalFen = null;
+        evalLearnPosition();
+      }
     } else if (learn.mode === "play") {
-      resumePlayForView();
-    } else {
-      learnEvalFen = null;
-      evalLearnPosition();
+      pausePlayForView();
     }
     window.scrollTo(0, 0);
   }
@@ -747,6 +776,14 @@
     b.addEventListener("click", () => setView(b.dataset.view));
   });
   goLearn.addEventListener("click", () => setView("learn"));
+  brandHome.addEventListener("click", () => setView("daily"));
+  brandHome.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      setView("daily");
+    }
+  });
+  knowledgeLearnLink.addEventListener("click", () => openLearnLine("opening"));
 
   // =====================================================================
   //  LEARN — Budapest Gambit: Opening line + Trap line (coach mode)
@@ -922,7 +959,7 @@
       if (!mv) { updateLearnUI(); return; }
       ps.last = { from: mv.from, to: mv.to };
       ps.note = `Stockfish played ${mv.san}. Your move.`;
-      Sound.place(mv.piece, "w");
+      Sound.move(mv, g);
       if (g.game_over()) { finishPlay(); return; }
       renderLearnBoard();
       updateLearnUI();
@@ -970,7 +1007,7 @@
     }
     ps.last = { from: mv.from, to: mv.to };
     ps.note = "";
-    Sound.place(mv.piece, "b");
+    Sound.move(mv, g);
     if (g.game_over()) { finishPlay(); return; }
     renderLearnBoard();
     updateLearnUI();
@@ -1374,8 +1411,57 @@
   });
 
   // =====================================================================
+  //  KNOWLEDGE CENTER — reference notes (data in knowledge.js)
+  // =====================================================================
+  function openLearnLine(id) {
+    const idx = Math.max(0, COURSE.lines.findIndex((ln) => ln.id === id));
+    selectLine(idx);
+    setView("learn");
+  }
+
+  function renderKnowledge() {
+    const data = window.TOTD_KNOWLEDGE;
+    if (!knowledgeGrid || !data || !Array.isArray(data.entries)) return;
+    knowledgeGrid.innerHTML = data.entries.map((entry) => {
+      const moves = (entry.sampleLine || []).map((san, i) => {
+        const num = i % 2 === 0 ? `<span class="knum">${i / 2 + 1}.</span>` : "";
+        return `<span class="kline-move">${num}${escapeHtml(san)}</span>`;
+      }).join("");
+      const ideas = (entry.keyIdeas || []).map((t) => `<li>${escapeHtml(t)}</li>`).join("");
+      const sideLabel = entry.side === "black" ? "Black repertoire"
+        : entry.side === "white" ? "White repertoire" : "Both sides";
+      const preview = entry.fenPreview
+        ? `<div class="board" role="img" aria-label="Preview position — ${escapeHtml(entry.name)}">${boardHtml(parseFen(entry.fenPreview))}</div>`
+        : "";
+      return `<article class="kcard">
+        <div class="kcard-top">
+          <span class="kcard-eco">${escapeHtml(entry.eco || "")}</span>
+          <span class="kpill">${escapeHtml(entry.category || "Opening")}</span>
+          <span class="kpill side">${escapeHtml(sideLabel)}</span>
+        </div>
+        <div class="kcard-main">
+          <div class="kboard">${preview}</div>
+          <div class="kbody">
+            <h2>${escapeHtml(entry.name)}</h2>
+            <p class="kcard-summary">${escapeHtml(entry.summary)}</p>
+            <ul class="kideas">${ideas}</ul>
+            <div class="kline"><span class="kline-label">SAMPLE LINE</span>${moves}</div>
+            <div class="kcard-actions">
+              <button class="btn gold" type="button" data-learn="${escapeHtml(entry.learnLine || "opening")}">Study the opening &amp; trap in Learn →</button>
+            </div>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+    knowledgeGrid.querySelectorAll("[data-learn]").forEach((b) => {
+      b.addEventListener("click", () => openLearnLine(b.dataset.learn));
+    });
+  }
+
+  // =====================================================================
   //  Boot
   // =====================================================================
+  renderKnowledge();
   if (COURSE) {
     lineSelectEl.innerHTML = COURSE.lines
       .map((ln, i) => `<option value="${i}">${escapeHtml(ln.name)}</option>`)
