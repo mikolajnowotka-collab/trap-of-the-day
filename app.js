@@ -6,63 +6,30 @@
   const FILES = "abcdefgh";
 
   // =====================================================================
-  //  Sound — synthesised like the reels (src/folderai/audio.py)
-  //  wood click when a piece lands, two-tone chime on mate.
+  //  Sound — the actual clips from the reels (rendered by tools/build_sounds.py
+  //  with the same synth recipes as src/folderai/audio.py):
+  //  wood knocks (White 730 Hz / Black 510 Hz), arrow chime, mate reveal.
   // =====================================================================
   const Sound = (() => {
-    let ctx = null;
+    const FILES = {
+      white: "sounds/wood_white.mp3",
+      black: "sounds/wood_black.mp3",
+      soft: "sounds/wood_soft.mp3",
+      wrong: "sounds/wood_wrong.mp3",
+      chime: "sounds/chime.mp3",
+      mate: "sounds/mate.mp3",
+    };
+    const VOLS = { white: 0.9, black: 0.9, soft: 0.8, wrong: 0.9, chime: 0.85, mate: 0.95 };
     let enabled = true;
     try { enabled = localStorage.getItem("totd-sound") !== "off"; } catch (e) { /* ignore */ }
 
-    function ac() {
-      if (!enabled) return null;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!ctx) ctx = new AC();
-      if (ctx.state === "suspended") ctx.resume();
-      return ctx;
-    }
-
-    function toneBuffer(c, seconds, fn) {
-      const sr = c.sampleRate;
-      const n = Math.max(1, Math.floor(sr * seconds));
-      const buf = c.createBuffer(1, n, sr);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < n; i += 1) d[i] = fn(i / sr);
-      return buf;
-    }
-
-    function play(buf, vol, delay = 0) {
-      const c = ac();
-      if (!c) return;
-      const src = c.createBufferSource();
-      src.buffer = buf;
-      const g = c.createGain();
-      g.gain.value = vol;
-      src.connect(g).connect(c.destination);
-      src.start(c.currentTime + delay);
-    }
-
-    // Same recipe as the reels: 0.65·sin(f) + 0.25·sin(1.72f) + 0.22·noise, exp decay.
-    function wood(freq, vol, delay = 0) {
-      const c = ac();
-      if (!c) return;
-      const buf = toneBuffer(c, 0.19, (t) => (
-        0.65 * Math.sin(2 * Math.PI * freq * t)
-        + 0.25 * Math.sin(2 * Math.PI * freq * 1.72 * t)
-        + 0.22 * (Math.random() * 2 - 1)
-      ) * Math.exp(-t * 48));
-      play(buf, vol, delay);
-    }
-
-    // Reveal/mate chime: (sin f + 0.30·sin 2f) · exp(-6t) · soft attack.
-    function chime(freq, vol, delay = 0) {
-      const c = ac();
-      if (!c) return;
-      const buf = toneBuffer(c, 0.7, (t) => (
-        Math.sin(2 * Math.PI * freq * t) + 0.30 * Math.sin(2 * Math.PI * freq * 2 * t)
-      ) * Math.exp(-t * 6) * Math.min(1, t * 120));
-      play(buf, vol, delay);
+    function play(name) {
+      if (!enabled) return;
+      try {
+        const a = new Audio(FILES[name]);
+        a.volume = VOLS[name] == null ? 1 : VOLS[name];
+        a.play().catch(() => {});
+      } catch (e) { /* ignore */ }
     }
 
     return {
@@ -70,16 +37,12 @@
       setEnabled(v) {
         enabled = !!v;
         try { localStorage.setItem("totd-sound", enabled ? "on" : "off"); } catch (e) { /* ignore */ }
-        if (enabled) ac();
       },
-      click() { wood(760, 0.14); },
-      place(piece, color) { wood(color === "w" ? 730 : 510, 0.30); },
-      wrong() { wood(220, 0.30); },
-      win() {
-        wood(500, 0.32);
-        chime(493.88, 0.22, 0.10);
-        chime(659.25, 0.18, 0.32);
-      },
+      click() { play("soft"); },
+      place(piece, color) { play(color === "w" ? "white" : "black"); },
+      wrong() { play("wrong"); },
+      win() { play("mate"); },
+      chime() { play("chime"); },
     };
   })();
 
