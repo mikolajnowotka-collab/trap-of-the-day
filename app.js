@@ -561,14 +561,15 @@
   const learnTagEl = document.getElementById("learnTag");
   const learnNameEl = document.getElementById("learnName");
   const learnNoteEl = document.getElementById("learnNote");
+  const coachActionEl = document.getElementById("coachAction");
   const learnPrevEl = document.getElementById("learnPrev");
   const learnNextEl = document.getElementById("learnNext");
   const learnTrainEl = document.getElementById("learnTrain");
   const learnStudyEl = document.getElementById("learnStudy");
-  const movesBadgeEl = document.getElementById("movesBadge");
   const moveListEl = document.getElementById("moveList");
   const courseProgressEl = document.getElementById("courseProgress");
-  const lineGridEl = document.getElementById("lineGrid");
+  const lineSelectEl = document.getElementById("lineSelect");
+  const lineCountEl = document.getElementById("lineCount");
 
   const learn = {
     lineIdx: 0,
@@ -608,32 +609,52 @@
     learnBoardEl.classList.toggle("aiming", !!learn.selected);
   }
 
+  const PIECE_WORD = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+
+  function describeMove(mv) {
+    if (mv.san === "O-O") return "castles kingside";
+    if (mv.san === "O-O-O") return "castles queenside";
+    const base = PIECE_WORD[mv.piece] || "piece";
+    if (mv.san.includes("x")) return `${base} takes ${mv.to}`;
+    return `${base} to ${mv.to}`;
+  }
+
+  function coachActionText() {
+    const line = currentLine();
+    const exp = nextExpected(line);
+    const study = learn.mode === "study";
+    if (!exp) {
+      if (study) return line.mate ? "Checkmate — the trap works." : "End of the line.";
+      return "Line complete — you played every Black move.";
+    }
+    if (study) return (exp.color === "w" ? "White plays " : "Play ") + describeMove(exp) + ".";
+    if (exp.color === "w") return "White plays " + describeMove(exp) + ".";
+    return "Your move — find Black's move.";
+  }
+
   function renderMoveList() {
     const line = currentLine();
-    const rows = [];
-    for (let i = 0; i < line.moves.length; i += 2) {
-      const mk = (idx) => {
-        const mv = line.moves[idx];
-        if (!mv) return `<span class="mv empty"></span>`;
-        const cls = ["mv"];
-        if (learn.step > idx) cls.push("done");
-        if (idx === learn.step - 1) cls.push("cur");
-        return `<button class="${cls.join(" ")}" type="button" data-i="${idx}" ${learn.mode === "train" ? "disabled" : ""}>${escapeHtml(mv.san)}</button>`;
-      };
-      rows.push(`<div class="mv-row"><span class="mv-no">${i / 2 + 1}.</span>${mk(i)}${mk(i + 1)}</div>`);
-    }
-    moveListEl.innerHTML = rows.join("");
+    const out = [];
+    line.moves.forEach((mv, idx) => {
+      if (mv.color === "w") out.push(`<span class="mv-no">${idx / 2 + 1}.</span>`);
+      const cls = ["mv"];
+      if (learn.step > idx) cls.push("done");
+      if (idx === learn.step - 1) cls.push("cur");
+      out.push(`<button class="${cls.join(" ")}" type="button" data-i="${idx}" ${learn.mode === "train" ? "disabled" : ""}>${escapeHtml(mv.san)}</button>`);
+    });
+    moveListEl.innerHTML = out.join("");
   }
 
   function updateLearnUI() {
     const line = currentLine();
     const n = line.moves.length;
     learnTagEl.textContent = line.tag;
-    learnTagEl.style.color = line.tag === "TRAP" ? "var(--gold)" : "";
     learnNameEl.textContent = line.name;
     learnNoteEl.textContent = line.note;
+    coachActionEl.textContent = coachActionText();
     learnPlyEl.textContent = `${learn.step} / ${n}`;
-    movesBadgeEl.textContent = `${n} plies${line.mate ? " · mate" : ""}`;
+    lineCountEl.textContent = `#${learn.lineIdx + 1} / ${COURSE.lines.length}`;
+    lineSelectEl.value = String(learn.lineIdx);
 
     const study = learn.mode === "study";
     learnPrevEl.hidden = !study;
@@ -653,7 +674,7 @@
         learnStatusEl.textContent = "Study mode — step through the line";
         learnStatusEl.className = "status";
       }
-      learnHintEl.textContent = "Use ◀ Prev / Next ▶ or tap a move";
+      learnHintEl.textContent = "Use ◀ Prev / Next ▶ or tap a move in the coach card";
     } else if (!exp) {
       learnStatusEl.textContent = "Line complete ✓";
       learnStatusEl.className = "status win";
@@ -667,25 +688,6 @@
       learnStatusEl.className = "status";
       learnHintEl.textContent = "Tap a black piece, then its square";
     }
-  }
-
-  function renderLineGrid() {
-    const cur = learn.lineIdx;
-    lineGridEl.innerHTML = COURSE.lines.map((ln, i) => {
-      const done = !!learn.learned[ln.id];
-      const cls = ["line-card"];
-      if (i === cur) cls.push("active");
-      const right = done
-        ? `<span class="lc-done">✓ Learned</span>`
-        : `<span class="lc-done todo">${ln.mate ? "Mate" : "New"}</span>`;
-      return `<button class="${cls.join(" ")}" type="button" data-i="${i}">
-        <span class="lc-top"><span class="lc-tag ${ln.tag === "TRAP" ? "trap" : ""}">${escapeHtml(ln.tag)}</span>${right}</span>
-        <span class="lc-name">${escapeHtml(ln.name)}</span>
-      </button>`;
-    }).join("");
-    lineGridEl.querySelectorAll(".line-card").forEach((b) => {
-      b.addEventListener("click", () => selectLine(Number(b.dataset.i)));
-    });
   }
 
   function updateProgress() {
@@ -702,11 +704,9 @@
     learn.selected = null;
     learn.popSq = null;
     learn.autoPending = false;
-    renderLineGrid();
     renderLearnBoard();
     renderMoveList();
     updateLearnUI();
-    window.scrollTo(0, 0);
   }
 
   function applyLearnMove(mv) {
@@ -730,7 +730,6 @@
       try { localStorage.setItem(LEARN_KEY, JSON.stringify(learn.learned)); } catch (e) { /* ignore */ }
     }
     updateLearnUI();
-    renderLineGrid();
     updateProgress();
   }
 
@@ -870,11 +869,16 @@
   // =====================================================================
   //  Boot
   // =====================================================================
+  if (COURSE) {
+    lineSelectEl.innerHTML = COURSE.lines
+      .map((ln, i) => `<option value="${i}">${escapeHtml(ln.name)}</option>`)
+      .join("");
+    lineSelectEl.addEventListener("change", () => selectLine(Number(lineSelectEl.value)));
+  }
   const goLearnTitle = document.getElementById("goLearnTitle");
   if (goLearnTitle && COURSE) {
     goLearnTitle.textContent = `Learn the Budapest Gambit — ${COURSE.lines.length} lines in the Learn tab →`;
   }
-  renderLineGrid();
   renderLearnBoard();
   renderMoveList();
   updateLearnUI();
