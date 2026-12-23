@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Trap of the Day — Checkmate Quest</title>
   <meta name="description" content="One chess trap a day. Same board for everyone — find the move, beat the clock, top the leaderboard. Learn the full Budapest Gambit on the live board." />
-  <meta name="theme-color" content="#0c1512" />
+  <meta name="theme-color" content="#13171A" />
   <link rel="icon" href="pieces/white_n.png" type="image/png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-theme="quest" data-site="forest">
+<body data-theme="quest" data-site="warm-slate-sage">
   <div class="glow" aria-hidden="true"></div>
 
   <header class="topbar">
@@ -37,8 +37,8 @@
         <div class="look-sub">PICK YOUR BOARD</div>
         <div class="look-options" role="radiogroup" aria-label="Board theme">
           <button class="swatch active" data-theme="quest" role="radio" aria-checked="true" type="button">
-            <span class="sw"><i style="background:#eee7ca"></i><i style="background:#7a9a6b"></i></span>
-            <span class="sw-name">Quest</span>
+            <span class="sw" id="autoBoardSw"><i style="background:#EDE7D6"></i><i style="background:#8CA58C"></i></span>
+            <span class="sw-name">Auto</span>
           </button>
           <button class="swatch" data-theme="midnight" role="radio" aria-checked="false" type="button">
             <span class="sw"><i style="background:#c9d3e0"></i><i style="background:#44506b"></i></span>
@@ -55,12 +55,21 @@
         <div class="look-title sub">Site theme</div>
         <div class="look-sub">COLOURS FOR THE WHOLE PAGE</div>
         <div class="site-grid" role="radiogroup" aria-label="Site colour theme">
-          <button class="site-sw active" data-site="forest" role="radio" aria-checked="true" type="button"><span class="dots"><i style="background:#0c1512"></i><i style="background:#66dcba"></i><i style="background:#f1c469"></i></span>Forest</button>
-          <button class="site-sw" data-site="maroon" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#1a1010"></i><i style="background:#e9a08c"></i><i style="background:#f1c469"></i></span>Maroon</button>
-          <button class="site-sw" data-site="navy" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#0d1320"></i><i style="background:#7fd3e8"></i><i style="background:#f1c469"></i></span>Navy</button>
-          <button class="site-sw" data-site="charcoal" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#141414"></i><i style="background:#d9b8a0"></i><i style="background:#f0c36b"></i></span>Charcoal</button>
-          <button class="site-sw" data-site="espresso" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#17120e"></i><i style="background:#d8b48f"></i><i style="background:#e9b86a"></i></span>Espresso</button>
-          <button class="site-sw" data-site="paper" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#f2efe6"></i><i style="background:#176a56"></i><i style="background:#c8932f"></i></span>Paper</button>
+          <button class="site-sw active" data-site="warm-slate-sage" role="radio" aria-checked="true" type="button"><span class="dots"><i style="background:#13171A"></i><i style="background:#7FA98C"></i><i style="background:#8CA58C"></i></span><span>Warm Slate &amp; Sage</span></button>
+          <button class="site-sw" data-site="nordic-frost" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#141820"></i><i style="background:#7AA2C7"></i><i style="background:#6F86A3"></i></span><span>Nordic Frost</span></button>
+          <button class="site-sw" data-site="library-parchment" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#F3EFE6"></i><i style="background:#4A6B5D"></i><i style="background:#8B6A4F"></i></span><span>Library Parchment</span></button>
+          <button class="site-sw" data-site="espresso-sand" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#171412"></i><i style="background:#C99A6B"></i><i style="background:#7B523E"></i></span><span>Espresso &amp; Sand</span></button>
+          <button class="site-sw" data-site="eucalyptus-study" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#EEF2EE"></i><i style="background:#3D7A68"></i><i style="background:#8A9163"></i></span><span>Eucalyptus Study</span></button>
+          <button class="site-sw" data-site="deep-moss" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#111A16"></i><i style="background:#84B59F"></i><i style="background:#5E7F6B"></i></span><span>Deep Moss</span></button>
+          <button class="site-sw" data-site="warm-stone-ink" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#EAE6DF"></i><i style="background:#9B5DE5"></i><i style="background:#A79A8B"></i></span><span>Warm Stone &amp; Ink</span></button>
+          <button class="site-sw" data-site="midnight-indigo" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#0F1422"></i><i style="background:#8B9FE8"></i><i style="background:#4E5E86"></i></span><span>Midnight Indigo</span></button>
+          <button class="site-sw" data-site="matcha-charcoal" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#161916"></i><i style="background:#9BB87A"></i><i style="background:#7F9459"></i></span><span>Matcha &amp; Charcoal</span></button>
+          <button class="site-sw" data-site="oatmeal-minimal" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#F5F2EC"></i><i style="background:#5B7C99"></i><i style="background:#BFA982"></i></span><span>Oatmeal Minimal</span></button>
+          <button class="site-sw" data-site="charcoal-amber" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#151517"></i><i style="background:#D49B4B"></i><i style="background:#6E5A44"></i></span><span>Charcoal Amber</span></button>
+          <button class="site-sw" data-site="fjord-slate" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#E9EEF2"></i><i style="background:#3F6E8C"></i><i style="background:#6C8598"></i></span><span>Fjord Slate</span></button>
+          <button class="site-sw" data-site="plum-dusk" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#18141D"></i><i style="background:#B294D4"></i><i style="background:#7A6489"></i></span><span>Plum Dusk</span></button>
+          <button class="site-sw" data-site="sandstone-teal" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#EFECE6"></i><i style="background:#2E7D7B"></i><i style="background:#C67C5C"></i></span><span>Sandstone &amp; Teal</span></button>
+          <button class="site-sw" data-site="graphite-olive" role="radio" aria-checked="false" type="button"><span class="dots"><i style="background:#161815"></i><i style="background:#A3A86B"></i><i style="background:#858A6B"></i></span><span>Graphite Olive</span></button>
         </div>
         <div class="look-note">Board pieces stay our reel set. Site colours repaint the whole page; we remember your pick.</div>
       </div>
