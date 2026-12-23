@@ -167,11 +167,37 @@
   //  Theme + sound + look popover
   // =====================================================================
   const THEMES = ["quest", "midnight", "ember"];
+  const SITE_THEMES = ["forest", "maroon", "navy", "charcoal", "espresso", "paper"];
+  const SITE_BAR_COLOR = {
+    forest: "#0c1512",
+    maroon: "#1a1010",
+    navy: "#0d1320",
+    charcoal: "#141414",
+    espresso: "#17120e",
+    paper: "#f2efe6",
+  };
   const lookBtn = document.getElementById("lookBtn");
   const lookPop = document.getElementById("lookPop");
   const soundBtn = document.getElementById("soundBtn");
   const soundIco = document.getElementById("soundIco");
   const soundLbl = document.getElementById("soundLbl");
+
+  function setSiteTheme(name) {
+    if (!SITE_THEMES.includes(name)) name = "forest";
+    document.body.dataset.site = name;
+    document.querySelectorAll(".site-sw").forEach((b) => {
+      const on = b.dataset.site === name;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", SITE_BAR_COLOR[name] || SITE_BAR_COLOR.forest);
+    try { localStorage.setItem("totd-site", name); } catch (e) { /* ignore */ }
+  }
+
+  document.querySelectorAll(".site-sw").forEach((b) => {
+    b.addEventListener("click", () => setSiteTheme(b.dataset.site));
+  });
 
   function setTheme(name) {
     if (!THEMES.includes(name)) name = "quest";
@@ -215,6 +241,7 @@
   });
 
   setTheme((() => { try { return localStorage.getItem("totd-theme") || "quest"; } catch (e) { return "quest"; } })());
+  setSiteTheme((() => { try { return localStorage.getItem("totd-site") || "forest"; } catch (e) { return "forest"; } })());
   setSoundUI();
 
   // =====================================================================
