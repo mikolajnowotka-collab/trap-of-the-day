@@ -29,7 +29,7 @@
         <span class="ico">🎨</span><span class="lbl">Look</span>
       </button>
       <div class="streak" id="streakPill" title="Your streak">
-        <span class="flame">🔥</span><span class="streak-label"><span id="streakVal">0</span>-day streak</span>
+        <span class="flame">🔥</span><span class="streak-count" id="streakVal">0</span><span class="streak-label">-day streak</span>
       </div>
 
       <div class="look-pop" id="lookPop" hidden>
@@ -68,21 +68,47 @@
         <p class="sub">Budapest Gambit · Black to move — find the trap.</p>
       </section>
 
+      <section class="stat-strip" aria-label="Your Trap of the Day stats">
+        <div class="stat">
+          <span class="stat-ico">🔥</span>
+          <div class="stat-body"><span class="stat-label">Streak</span><span class="stat-value" id="statStreak">0<em>days</em></span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-ico">🏆</span>
+          <div class="stat-body"><span class="stat-label">Total points</span><span class="stat-value" id="statTotal">0</span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-ico">❌</span>
+          <div class="stat-body"><span class="stat-label">Today's mistakes</span><span class="stat-value" id="statMistakes">0</span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-ico">⚡</span>
+          <div class="stat-body"><span class="stat-label">Score available</span><span class="stat-value gold" id="statAvail">100<em>pts</em></span></div>
+        </div>
+      </section>
+
       <section class="game">
         <div class="board-col">
-          <div class="board-frame">
-            <div class="board" id="board" role="grid" aria-label="Chess board — Black to move"></div>
-            <div class="toast" id="toast" aria-live="polite"></div>
+          <div class="board-stage">
+            <div class="evalbar" id="dailyEval" role="img" aria-label="Stockfish evaluation — Black winning, mate in 1">
+              <div class="evalbar-fill" id="dailyEvalFill"></div>
+              <span class="evalbar-tag" id="dailyEvalTag">…</span>
+            </div>
+            <div class="board-frame">
+              <div class="board" id="board" role="grid" aria-label="Chess board — Black to move"></div>
+              <div class="toast" id="toast" aria-live="polite"></div>
+            </div>
           </div>
 
           <div class="hud">
             <div class="clock" id="timer">0:00.0</div>
             <div class="hud-right">
               <div class="status" id="status">Black to move · find the trap</div>
-              <div class="penalty" id="penaltyNote">+10s per wrong move · no hints</div>
+              <div class="penalty" id="penaltyNote">+10s &amp; −15 pts per wrong move · Hint −20 pts</div>
             </div>
           </div>
           <div class="actions">
+            <button class="btn ghost" id="hintBtn" type="button">💡 Hint <span class="btn-cost">−20 pts</span></button>
             <button class="btn ghost" id="resetBtn" type="button" hidden>Play again</button>
           </div>
         </div>
@@ -91,8 +117,11 @@
           <section class="card result" id="resultCard">
             <div class="result-kicker" id="resKicker">TODAY'S TRAP</div>
             <div class="result-title" id="resTitle">Mate in 1</div>
-            <p class="result-text" id="resText">Tap a black piece, then tap its square. One ranked try — every wrong move adds 10 seconds.</p>
-            <button class="btn gold" id="shareBtn" type="button" hidden>Copy result</button>
+            <p class="result-text" id="resText">Tap a black piece, then tap its square. Wrong move: +10s and −15 pts. Hint: −20 pts.</p>
+            <div class="result-actions">
+              <button class="btn gold" id="shareBtn" type="button" hidden>Copy result</button>
+              <button class="btn ghost" id="dailyPlayBtn" type="button" hidden>Continue vs Stockfish →</button>
+            </div>
           </section>
 
           <section class="card leaderboard">
@@ -119,12 +148,12 @@
         <div class="how-card">
           <div class="how-n">1</div>
           <h3>Same board for everyone</h3>
-          <p>One trap drops every day at 00:00 UTC. No hints, no do-overs.</p>
+          <p>One trap drops every day at 00:00 UTC. Every puzzle starts at 100 points.</p>
         </div>
         <div class="how-card">
           <div class="how-n">2</div>
           <h3>Beat the clock</h3>
-          <p>The timer starts the moment the board appears. Each wrong move costs +10s.</p>
+          <p>The timer starts the moment the board appears. Wrong move: +10s and −15 pts. Hint: −20 pts. Floor: 10 pts.</p>
         </div>
         <div class="how-card">
           <div class="how-n">3</div>
@@ -138,9 +167,15 @@
     <section id="viewLearn" class="view" hidden>
       <section class="game learn-game">
         <div class="board-col">
-          <div class="board-frame">
-            <div class="board" id="learnBoard" role="grid" aria-label="Learn board"></div>
-            <div class="toast" id="learnToast" aria-live="polite"></div>
+          <div class="board-stage">
+            <div class="evalbar" id="learnEval" role="img" aria-label="Stockfish evaluation">
+              <div class="evalbar-fill" id="learnEvalFill"></div>
+              <span class="evalbar-tag" id="learnEvalTag">…</span>
+            </div>
+            <div class="board-frame">
+              <div class="board" id="learnBoard" role="grid" aria-label="Learn board"></div>
+              <div class="toast" id="learnToast" aria-live="polite"></div>
+            </div>
           </div>
 
           <div class="hud">
@@ -173,6 +208,7 @@
               <button class="btn ghost" id="learnPrev" type="button">◀ Prev</button>
               <button class="btn ghost" id="learnNext" type="button">Next ▶</button>
               <button class="btn gold" id="learnTrain" type="button">Train as Black</button>
+              <button class="btn gold" id="learnPlay" type="button" hidden>Continue vs Stockfish</button>
               <button class="btn ghost" id="learnStudy" type="button" hidden>Back to study</button>
             </div>
 
@@ -193,6 +229,8 @@
     </span>
   </footer>
 
+  <script src="vendor/chess.js"></script>
+  <script src="engine.js"></script>
   <script src="course.js"></script>
   <script src="app.js"></script>
 </body>
