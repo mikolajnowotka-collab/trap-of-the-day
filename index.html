@@ -13,7 +13,7 @@
   <div class="glow" aria-hidden="true"></div>
 
   <header class="topbar">
-    <div class="brand">
+    <div class="brand" id="brandHome" role="button" tabindex="0" title="Back to Daily Trap">
       <span class="logo-badge"><img src="pieces/white_n.png" alt="" /></span>
       <span class="brand-text">
         <span class="brand-name">CHECKMATE QUEST</span>
@@ -56,7 +56,8 @@
 
   <nav class="mainnav" aria-label="Sections">
     <button class="navtab active" data-view="daily" type="button" aria-current="page">Daily Trap</button>
-    <button class="navtab" data-view="learn" type="button">Learn · Budapest Gambit</button>
+    <button class="navtab" data-view="learn" type="button">Learn · Budapest<span class="nav-extra"> Gambit</span></button>
+    <button class="navtab" data-view="knowledge" type="button">Knowledge</button>
   </nav>
 
   <main>
@@ -97,6 +98,14 @@
             <div class="board-frame">
               <div class="board" id="board" role="grid" aria-label="Chess board — Black to move"></div>
               <div class="toast" id="toast" aria-live="polite"></div>
+              <div class="start-gate" id="startGate">
+                <div class="start-gate-card">
+                  <div class="start-gate-kicker">TODAY'S TRAP READY</div>
+                  <div class="start-gate-title">The Kieninger Trap</div>
+                  <p class="start-gate-text">Timer starts only when you click Start. Then find mate in 1.</p>
+                  <button class="btn gold start-gate-btn" id="startBtn" type="button">▶ Start Challenge</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -153,7 +162,7 @@
         <div class="how-card">
           <div class="how-n">2</div>
           <h3>Beat the clock</h3>
-          <p>The timer starts the moment the board appears. Wrong move: +10s and −15 pts. Hint: −20 pts. Floor: 10 pts.</p>
+          <p>Click Start Challenge to begin the timer. Wrong move: +10s and −15 pts. Hint: −20 pts. Floor: 10 pts.</p>
         </div>
         <div class="how-card">
           <div class="how-n">3</div>
@@ -220,6 +229,20 @@
         </aside>
       </section>
     </section>
+
+    <!-- ============================== KNOWLEDGE ============================== -->
+    <section id="viewKnowledge" class="view" hidden>
+      <section class="hero compact">
+        <div class="overline"><span class="live-dot"></span>KNOWLEDGE CENTER <span class="sep">·</span> OPENING NOTES</div>
+        <h1>Openings &amp; Ideas</h1>
+        <p class="sub">Reference notes for the openings we cover — no timer, no scoring. Start with the Budapest Gambit.</p>
+      </section>
+
+      <section class="knowledge-wrap">
+        <div class="knowledge-grid" id="knowledgeGrid"></div>
+        <p class="knowledge-foot">More opening notes will land here as the channel grows. Want to drill the lines? <button class="link-btn" id="knowledgeLearnLink" type="button">Open the Learn tab →</button></p>
+      </section>
+    </section>
   </main>
 
   <footer>
@@ -232,6 +255,7 @@
   <script src="vendor/chess.js"></script>
   <script src="engine.js"></script>
   <script src="course.js"></script>
+  <script src="knowledge.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
