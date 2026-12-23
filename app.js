@@ -167,14 +167,45 @@
   //  Theme + sound + look popover
   // =====================================================================
   const THEMES = ["quest", "midnight", "ember"];
-  const SITE_THEMES = ["forest", "maroon", "navy", "charcoal", "espresso", "paper"];
+  const SITE_THEMES = [
+    "warm-slate-sage", "nordic-frost", "library-parchment", "espresso-sand", "eucalyptus-study",
+    "deep-moss", "warm-stone-ink", "midnight-indigo", "matcha-charcoal", "oatmeal-minimal",
+    "charcoal-amber", "fjord-slate", "plum-dusk", "sandstone-teal", "graphite-olive",
+  ];
+  const SITE_DEFAULT = "warm-slate-sage";
   const SITE_BAR_COLOR = {
-    forest: "#0c1512",
-    maroon: "#1a1010",
-    navy: "#0d1320",
-    charcoal: "#141414",
-    espresso: "#17120e",
-    paper: "#f2efe6",
+    "warm-slate-sage": "#13171A",
+    "nordic-frost": "#141820",
+    "library-parchment": "#F3EFE6",
+    "espresso-sand": "#171412",
+    "eucalyptus-study": "#EEF2EE",
+    "deep-moss": "#111A16",
+    "warm-stone-ink": "#EAE6DF",
+    "midnight-indigo": "#0F1422",
+    "matcha-charcoal": "#161916",
+    "oatmeal-minimal": "#F5F2EC",
+    "charcoal-amber": "#151517",
+    "fjord-slate": "#E9EEF2",
+    "plum-dusk": "#18141D",
+    "sandstone-teal": "#EFECE6",
+    "graphite-olive": "#161815",
+  };
+  const SITE_BOARD = {
+    "warm-slate-sage": ["#EDE7D6", "#8CA58C"],
+    "nordic-frost": ["#DCE3EC", "#6F86A3"],
+    "library-parchment": ["#EFE8D8", "#8B6A4F"],
+    "espresso-sand": ["#E8DCC4", "#7B523E"],
+    "eucalyptus-study": ["#E7E5D6", "#8A9163"],
+    "deep-moss": ["#E9E5D3", "#5E7F6B"],
+    "warm-stone-ink": ["#EFEAE0", "#A79A8B"],
+    "midnight-indigo": ["#D9E1F0", "#4E5E86"],
+    "matcha-charcoal": ["#F0EAD9", "#7F9459"],
+    "oatmeal-minimal": ["#F4EFE4", "#BFA982"],
+    "charcoal-amber": ["#E4D6BD", "#6E5A44"],
+    "fjord-slate": ["#E4ECF1", "#6C8598"],
+    "plum-dusk": ["#E3DCE8", "#7A6489"],
+    "sandstone-teal": ["#EFE4D2", "#C67C5C"],
+    "graphite-olive": ["#E4E2D2", "#858A6B"],
   };
   const lookBtn = document.getElementById("lookBtn");
   const lookPop = document.getElementById("lookPop");
@@ -183,15 +214,23 @@
   const soundLbl = document.getElementById("soundLbl");
 
   function setSiteTheme(name) {
-    if (!SITE_THEMES.includes(name)) name = "forest";
+    if (!SITE_THEMES.includes(name)) name = SITE_DEFAULT;
     document.body.dataset.site = name;
     document.querySelectorAll(".site-sw").forEach((b) => {
       const on = b.dataset.site === name;
       b.classList.toggle("active", on);
       b.setAttribute("aria-checked", on ? "true" : "false");
     });
+    const autoSw = document.getElementById("autoBoardSw");
+    if (autoSw && SITE_BOARD[name]) {
+      const dots = autoSw.querySelectorAll("i");
+      if (dots.length === 2) {
+        dots[0].style.background = SITE_BOARD[name][0];
+        dots[1].style.background = SITE_BOARD[name][1];
+      }
+    }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", SITE_BAR_COLOR[name] || SITE_BAR_COLOR.forest);
+    if (meta) meta.setAttribute("content", SITE_BAR_COLOR[name] || SITE_BAR_COLOR[SITE_DEFAULT]);
     try { localStorage.setItem("totd-site", name); } catch (e) { /* ignore */ }
   }
 
@@ -241,7 +280,7 @@
   });
 
   setTheme((() => { try { return localStorage.getItem("totd-theme") || "quest"; } catch (e) { return "quest"; } })());
-  setSiteTheme((() => { try { return localStorage.getItem("totd-site") || "forest"; } catch (e) { return "forest"; } })());
+  setSiteTheme((() => { try { return localStorage.getItem("totd-site") || SITE_DEFAULT; } catch (e) { return SITE_DEFAULT; } })());
   setSoundUI();
 
   // =====================================================================
