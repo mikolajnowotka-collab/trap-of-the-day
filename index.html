@@ -80,6 +80,7 @@
     <button class="navtab active" data-view="daily" type="button" aria-current="page">Daily Trap</button>
     <button class="navtab" data-view="learn" type="button">Learn · Budapest<span class="nav-extra"> Gambit</span></button>
     <button class="navtab" data-view="knowledge" type="button">Knowledge</button>
+    <button class="navtab" data-view="reel" type="button">Reel Mode</button>
   </nav>
 
   <main>
@@ -265,6 +266,82 @@
         <p class="knowledge-foot">More opening notes will land here as the channel grows. Want to drill the lines? <button class="link-btn" id="knowledgeLearnLink" type="button">Open the Learn tab →</button></p>
       </section>
     </section>
+
+    <!-- ============================== REEL MODE ============================== -->
+    <section id="viewReel" class="view" hidden>
+      <section class="reel-studio">
+        <div class="reel-stage" id="reelStage">
+          <div class="reel-viewport" id="reelViewport">
+            <div class="reel-frame" id="reelFrame">
+              <div class="reel-top">
+                <div class="reel-hook" id="reelHook">90% Fall For This Trap</div>
+                <div class="reel-overline" id="reelOverline">TRAP OF THE DAY · #1</div>
+                <h1 class="reel-title" id="reelTitle">The Kieninger Trap</h1>
+                <div class="reel-subtitle" id="reelSubtitle">Budapest Gambit · Black mates in 8</div>
+              </div>
+              <div class="reel-mid">
+                <div class="evalbar reel-eval" id="reelEval" role="img" aria-label="Stockfish evaluation">
+                  <div class="evalbar-fill" id="reelEvalFill"></div>
+                  <span class="evalbar-tag" id="reelEvalTag">…</span>
+                </div>
+                <div class="reel-board-frame">
+                  <div class="board reel-board" id="reelBoard" role="grid" aria-label="Reel board"></div>
+                  <svg class="reel-arrows" id="reelArrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+                  <div class="reel-badges" id="reelBadges" aria-hidden="true"></div>
+                </div>
+              </div>
+              <div class="reel-bottom">
+                <div class="reel-caption" id="reelCaption" aria-live="polite"></div>
+                <div class="reel-progress" id="reelProgress" aria-hidden="true"></div>
+                <div class="reel-brand" id="reelBrand">CHECKMATE QUEST</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="reel-controls" id="reelControls">
+          <div class="reel-ctrl-head">
+            <div>
+              <div class="overline"><span class="live-dot"></span>REEL MODE <span class="sep">·</span> 9:16 · 1080 × 1920</div>
+              <h2>Reel Recorder</h2>
+            </div>
+            <span class="reel-step-badge" id="reelStepBadge">0 / 16</span>
+          </div>
+
+          <div class="reel-ctrl-row">
+            <button class="btn gold" id="reelPlayBtn" type="button">▶ Play Trap</button>
+            <button class="btn ghost" id="reelPrevBtn" type="button" title="Previous move (←)">◀ Prev</button>
+            <button class="btn ghost" id="reelNextBtn" type="button" title="Next move (→)">Next ▶</button>
+            <button class="btn ghost" id="reelResetBtn" type="button" title="Back to start">⟲ Reset</button>
+          </div>
+
+          <div class="reel-ctrl-label">MOVE SPEED</div>
+          <div class="reel-speed" id="reelSpeed" role="radiogroup" aria-label="Seconds per move">
+            <button class="speed-btn" data-speed="1" role="radio" aria-checked="false" type="button">1.0s</button>
+            <button class="speed-btn active" data-speed="1.5" role="radio" aria-checked="true" type="button">1.5s</button>
+            <button class="speed-btn" data-speed="2" role="radio" aria-checked="false" type="button">2.0s</button>
+            <button class="speed-btn" data-speed="3" role="radio" aria-checked="false" type="button">3.0s</button>
+          </div>
+
+          <div class="reel-ctrl-row">
+            <button class="btn ghost" id="reelFocusBtn" type="button" title="Hide everything except the reel (H)">👁 Hide UI <span class="kbd">H</span></button>
+            <button class="btn ghost" id="reelRecBtn" type="button" title="Record this tab in the browser, saves a .webm">⏺ Record</button>
+            <button class="btn ghost" id="reelFullBtn" type="button" title="Toggle browser fullscreen">Fullscreen</button>
+          </div>
+
+          <div class="reel-legend">
+            <div class="legend-row"><span class="legend-chip yellow"></span>Threat / attack <span class="legend-chip blue"></span>Bait <span class="legend-chip red"></span>Check / mate</div>
+            <div class="legend-row"><span class="reel-mini-badge b-good">!</span>Strong <span class="reel-mini-badge b-great">!!</span>Brilliant <span class="reel-mini-badge b-blunder">??</span>Blunder</div>
+          </div>
+
+          <div class="reel-help">
+            <span><b>←</b> / <b>→</b> step through moves</span>
+            <span><b>Space</b> play / pause</span>
+            <span><b>H</b> hide UI for recording</span>
+          </div>
+        </aside>
+      </section>
+    </section>
   </main>
 
   <footer>
@@ -278,6 +355,7 @@
   <script src="engine.js"></script>
   <script src="course.js"></script>
   <script src="knowledge.js"></script>
+  <script src="reel.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
