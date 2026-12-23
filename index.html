@@ -136,13 +136,7 @@
 
     <!-- ============================== LEARN ============================== -->
     <section id="viewLearn" class="view" hidden>
-      <section class="hero compact">
-        <div class="overline"><span class="live-dot"></span>LEARN <span class="sep">·</span> OPENING GUIDE</div>
-        <h1>Budapest Gambit</h1>
-        <p class="sub">1.d4 Nf6 2.c4 e5 — Black's counter-gambit and the Kieninger Trap.</p>
-      </section>
-
-      <section class="game">
+      <section class="game learn-game">
         <div class="board-col">
           <div class="board-frame">
             <div class="board" id="learnBoard" role="grid" aria-label="Learn board"></div>
@@ -150,7 +144,7 @@
           </div>
 
           <div class="hud">
-            <div class="clock small" id="learnPly">0 / 16</div>
+            <div class="clock small" id="learnPly">0 / 20</div>
             <div class="hud-right">
               <div class="status" id="learnStatus">Study mode — step through the line</div>
               <div class="penalty" id="learnHint">Step through the line, then train it as Black</div>
@@ -162,20 +156,18 @@
           <section class="card coach-card">
             <div class="coach-head">
               <div class="coach-title"><span class="coach-book">📖</span>Learn</div>
+              <div class="coach-course">Budapest Gambit</div>
               <div class="coach-pick"><select id="lineSelect" aria-label="Choose a line"></select></div>
-              <div class="coach-num" id="lineCount">#1 / 12</div>
+              <div class="coach-num" id="lineCount">#1 / 2</div>
             </div>
 
             <div class="coach-row">
               <div class="coach-avatar"><img src="pieces/black_n.png" alt=""></div>
               <div class="coach-bubble">
-                <div class="coach-tagrow"><span class="coach-tag" id="learnTag">TRAP</span><span class="coach-linename" id="learnName">Kieninger Trap — main line</span></div>
-                <p class="coach-note" id="learnNote"></p>
-                <p class="coach-action" id="coachAction">Play pawn to d4.</p>
+                <p class="coach-note" id="coachText"></p>
+                <button class="try-btn" id="tryAgainBtn" type="button" hidden>Try again</button>
               </div>
             </div>
-
-            <div class="coach-moves" id="moveList"></div>
 
             <div class="learn-ctrls">
               <button class="btn ghost" id="learnPrev" type="button">◀ Prev</button>
@@ -185,8 +177,8 @@
             </div>
 
             <div class="coach-foot">
-              <span id="courseProgress">0 / 12 learned</span>
-              <span>Our own Budapest Gambit set · checked with Stockfish</span>
+              <span id="courseProgress">0 / 2 learned</span>
+              <span>Opening line + Trap line · Stockfish-checked</span>
             </div>
           </section>
         </aside>
