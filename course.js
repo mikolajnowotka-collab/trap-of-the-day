@@ -38,140 +38,160 @@ window.TOTD_COURSE = {
           "from": "d2",
           "to": "d4",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1"
         },
         {
           "san": "Nf6",
           "from": "g8",
           "to": "f6",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2"
         },
         {
           "san": "c4",
           "from": "c2",
           "to": "c4",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2"
         },
         {
           "san": "e5",
           "from": "e7",
           "to": "e5",
           "color": "b",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3"
         },
         {
           "san": "dxe5",
           "from": "d4",
           "to": "e5",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkb1r/pppp1ppp/5n2/4P3/2P5/8/PP2PPPP/RNBQKBNR b KQkq - 0 3"
         },
         {
           "san": "Ng4",
           "from": "f6",
           "to": "g4",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "rnbqkb1r/pppp1ppp/8/4P3/2P3n1/8/PP2PPPP/RNBQKBNR w KQkq - 1 4"
         },
         {
           "san": "Bf4",
           "from": "c1",
           "to": "f4",
           "color": "w",
-          "piece": "b"
+          "piece": "b",
+          "fen": "rnbqkb1r/pppp1ppp/8/4P3/2P2Bn1/8/PP2PPPP/RN1QKBNR b KQkq - 2 4"
         },
         {
           "san": "Nc6",
           "from": "b8",
           "to": "c6",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1bqkb1r/pppp1ppp/2n5/4P3/2P2Bn1/8/PP2PPPP/RN1QKBNR w KQkq - 3 5"
         },
         {
           "san": "Nf3",
           "from": "g1",
           "to": "f3",
           "color": "w",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1bqkb1r/pppp1ppp/2n5/4P3/2P2Bn1/5N2/PP2PPPP/RN1QKB1R b KQkq - 4 5"
         },
         {
           "san": "Bb4+",
           "from": "f8",
           "to": "b4",
           "color": "b",
-          "piece": "b"
+          "piece": "b",
+          "fen": "r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP2PPPP/RN1QKB1R w KQkq - 5 6"
         },
         {
           "san": "Nbd2",
           "from": "b1",
           "to": "d2",
           "color": "w",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP1NPPPP/R2QKB1R b KQkq - 6 6"
         },
         {
           "san": "Qe7",
           "from": "d8",
           "to": "e7",
           "color": "b",
-          "piece": "q"
+          "piece": "q",
+          "fen": "r1b1k2r/ppppqppp/2n5/4P3/1bP2Bn1/5N2/PP1NPPPP/R2QKB1R w KQkq - 7 7"
         },
         {
           "san": "a3",
           "from": "a2",
           "to": "a3",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "r1b1k2r/ppppqppp/2n5/4P3/1bP2Bn1/P4N2/1P1NPPPP/R2QKB1R b KQkq - 0 7"
         },
         {
           "san": "Ngxe5",
           "from": "g4",
           "to": "e5",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1b1k2r/ppppqppp/2n5/4n3/1bP2B2/P4N2/1P1NPPPP/R2QKB1R w KQkq - 0 8"
         },
         {
           "san": "Nxe5",
           "from": "f3",
           "to": "e5",
           "color": "w",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1b1k2r/ppppqppp/2n5/4N3/1bP2B2/P7/1P1NPPPP/R2QKB1R b KQkq - 0 8"
         },
         {
           "san": "Nxe5",
           "from": "c6",
           "to": "e5",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1b1k2r/ppppqppp/8/4n3/1bP2B2/P7/1P1NPPPP/R2QKB1R w KQkq - 0 9"
         },
         {
           "san": "e3",
           "from": "e2",
           "to": "e3",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "r1b1k2r/ppppqppp/8/4n3/1bP2B2/P3P3/1P1N1PPP/R2QKB1R b KQkq - 0 9"
         },
         {
           "san": "Bxd2+",
           "from": "b4",
           "to": "d2",
           "color": "b",
-          "piece": "b"
+          "piece": "b",
+          "fen": "r1b1k2r/ppppqppp/8/4n3/2P2B2/P3P3/1P1b1PPP/R2QKB1R w KQkq - 0 10"
         },
         {
           "san": "Qxd2",
           "from": "d1",
           "to": "d2",
           "color": "w",
-          "piece": "q"
+          "piece": "q",
+          "fen": "r1b1k2r/ppppqppp/8/4n3/2P2B2/P3P3/1P1Q1PPP/R3KB1R b KQkq - 0 10"
         },
         {
           "san": "d6",
           "from": "d7",
           "to": "d6",
           "color": "b",
-          "piece": "p"
+          "piece": "p",
+          "fen": "r1b1k2r/ppp1qppp/3p4/4n3/2P2B2/P3P3/1P1Q1PPP/R3KB1R w KQkq - 0 11"
         }
       ]
     },
@@ -205,112 +225,128 @@ window.TOTD_COURSE = {
           "from": "d2",
           "to": "d4",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1"
         },
         {
           "san": "Nf6",
           "from": "g8",
           "to": "f6",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2"
         },
         {
           "san": "c4",
           "from": "c2",
           "to": "c4",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2"
         },
         {
           "san": "e5",
           "from": "e7",
           "to": "e5",
           "color": "b",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3"
         },
         {
           "san": "dxe5",
           "from": "d4",
           "to": "e5",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "rnbqkb1r/pppp1ppp/5n2/4P3/2P5/8/PP2PPPP/RNBQKBNR b KQkq - 0 3"
         },
         {
           "san": "Ng4",
           "from": "f6",
           "to": "g4",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "rnbqkb1r/pppp1ppp/8/4P3/2P3n1/8/PP2PPPP/RNBQKBNR w KQkq - 1 4"
         },
         {
           "san": "Bf4",
           "from": "c1",
           "to": "f4",
           "color": "w",
-          "piece": "b"
+          "piece": "b",
+          "fen": "rnbqkb1r/pppp1ppp/8/4P3/2P2Bn1/8/PP2PPPP/RN1QKBNR b KQkq - 2 4"
         },
         {
           "san": "Nc6",
           "from": "b8",
           "to": "c6",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1bqkb1r/pppp1ppp/2n5/4P3/2P2Bn1/8/PP2PPPP/RN1QKBNR w KQkq - 3 5"
         },
         {
           "san": "Nf3",
           "from": "g1",
           "to": "f3",
           "color": "w",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1bqkb1r/pppp1ppp/2n5/4P3/2P2Bn1/5N2/PP2PPPP/RN1QKB1R b KQkq - 4 5"
         },
         {
           "san": "Bb4+",
           "from": "f8",
           "to": "b4",
           "color": "b",
-          "piece": "b"
+          "piece": "b",
+          "fen": "r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP2PPPP/RN1QKB1R w KQkq - 5 6"
         },
         {
           "san": "Nbd2",
           "from": "b1",
           "to": "d2",
           "color": "w",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP1NPPPP/R2QKB1R b KQkq - 6 6"
         },
         {
           "san": "Qe7",
           "from": "d8",
           "to": "e7",
           "color": "b",
-          "piece": "q"
+          "piece": "q",
+          "fen": "r1b1k2r/ppppqppp/2n5/4P3/1bP2Bn1/5N2/PP1NPPPP/R2QKB1R w KQkq - 7 7"
         },
         {
           "san": "a3",
           "from": "a2",
           "to": "a3",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "r1b1k2r/ppppqppp/2n5/4P3/1bP2Bn1/P4N2/1P1NPPPP/R2QKB1R b KQkq - 0 7"
         },
         {
           "san": "Ngxe5",
           "from": "g4",
           "to": "e5",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1b1k2r/ppppqppp/2n5/4n3/1bP2B2/P4N2/1P1NPPPP/R2QKB1R w KQkq - 0 8"
         },
         {
           "san": "axb4",
           "from": "a3",
           "to": "b4",
           "color": "w",
-          "piece": "p"
+          "piece": "p",
+          "fen": "r1b1k2r/ppppqppp/2n5/4n3/1PP2B2/5N2/1P1NPPPP/R2QKB1R b KQkq - 0 8"
         },
         {
           "san": "Nd3#",
           "from": "e5",
           "to": "d3",
           "color": "b",
-          "piece": "n"
+          "piece": "n",
+          "fen": "r1b1k2r/ppppqppp/2n5/8/1PP2B2/3n1N2/1P1NPPPP/R2QKB1R w KQkq - 1 9"
         }
       ]
     }
