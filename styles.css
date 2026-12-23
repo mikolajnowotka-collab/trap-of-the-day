@@ -140,6 +140,7 @@ h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .h
 }
 
 .streak .flame { font-size: 15px; }
+.streak .streak-text { display: inline-flex; }
 .streak .streak-count { color: var(--text); font-weight: 700; }
 .streak .streak-label { color: var(--muted); font-weight: 500; white-space: nowrap; }
 
