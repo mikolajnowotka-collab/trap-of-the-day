@@ -149,6 +149,9 @@ h1, h2, h3, .brand-name, .logo, .clock, .result-title, .overline, .cta-title, .h
   .brand-name { font-size: 15px; letter-spacing: 0.05em; white-space: nowrap; }
   .brand-sub { font-size: 8.5px; letter-spacing: 0.18em; white-space: nowrap; }
   .streak { padding: 6px 11px; font-size: 12.5px; }
+  .streak .streak-label { display: none; }
+  .top-actions { gap: 6px; }
+  .chip-btn { padding: 8px 9px; }
 }
 
 /* ---------------------------------------------------------------- hero */
@@ -887,10 +890,26 @@ body[data-theme="ember"] { --sq-light: #f3e3b3; --sq-dark: #b4714f; }
 .coach-avatar img { width: 36px; height: 36px; }
 .coach-bubble { position: relative; flex: 1; min-width: 0; background: var(--sq-light); color: #13221b; border-radius: 16px; padding: 13px 18px 14px; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.35); }
 .coach-bubble::before { content: ""; position: absolute; left: -8px; top: 15px; border: 8px solid transparent; border-left: 0; border-right-color: var(--sq-light); }
+.coach-course { font-family: "Oswald", sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.02em; color: var(--text); white-space: nowrap; }
+.coach-note { margin: 0; font-size: 15.5px; line-height: 1.5; color: #1c2f25; }
+.try-btn {
+  margin-top: 10px;
+  background: #13221b;
+  color: #f0f4e8;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+.try-btn:hover { background: #1b3128; }
+.try-btn[hidden] { display: none; }
 .coach-tagrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
 .coach-tag { font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; color: #6d4f10; background: rgba(241, 196, 105, 0.55); padding: 2px 8px; border-radius: 999px; }
 .coach-linename { font-family: "Oswald", sans-serif; font-weight: 700; font-size: 16.5px; letter-spacing: 0.02em; color: #13221b; line-height: 1.15; }
-.coach-note { margin: 0; font-size: 14px; line-height: 1.45; color: #2b3d32; }
 .coach-action { margin: 9px 0 0; font-family: "Oswald", sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.01em; color: #0f1e18; }
 
 .coach-moves { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 10px 12px; background: rgba(9, 19, 16, 0.55); border: 1px solid var(--line); border-radius: 12px; max-height: 190px; overflow: auto; }
@@ -905,14 +924,22 @@ body[data-theme="ember"] { --sq-light: #f3e3b3; --sq-dark: #b4714f; }
 .coach-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
 #courseProgress { color: var(--teal); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px; }
 
+@media (max-width: 640px) {
+  .coach-head { flex-wrap: wrap; row-gap: 10px; }
+  .coach-pick { flex: 1 1 100%; order: 5; }
+  .coach-num { margin-left: auto; }
+}
+
 @media (min-width: 1400px) {
   .coach-title { font-size: 24px; }
   #lineSelect { font-size: 15px; padding: 10px 30px 10px 14px; }
   .coach-avatar { width: 54px; height: 54px; border-radius: 16px; }
   .coach-avatar img { width: 42px; height: 42px; }
-  .coach-bubble { padding: 16px 22px 18px; border-radius: 18px; }
+  .coach-bubble { padding: 18px 24px 20px; border-radius: 18px; }
+  .coach-course { font-size: 18px; }
   .coach-linename { font-size: 19px; }
-  .coach-note { font-size: 16px; }
+  .coach-note { font-size: 18px; }
+  .try-btn { font-size: 14px; padding: 8px 18px; }
   .coach-action { font-size: 24px; }
   .coach-moves { padding: 12px 14px; max-height: 220px; }
   .coach-moves .mv { font-size: 15px; padding: 5px 9px; }
