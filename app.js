@@ -1616,25 +1616,66 @@
     return [f + 0.5, r + 0.5];
   }
 
-  function renderReelArrows(arrows) {
+  const PIECE_TYPE = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+
+  function reelArrowPoints(piece, from, to, map) {
+    const [x1, y1] = reelSquarePoint(from);
+    const [x2, y2] = reelSquarePoint(to);
+    if (piece === "knight") {
+      // L-shaped knight arrow; pick the elbow whose legs cross fewer occupied squares
+      const corners = [[x2, y1], [x1, y2]];
+      const occupied = (leg) => {
+        let n = 0;
+        const [ax, ay, bx, by] = leg;
+        const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+        const ux = Math.sign(bx - ax), uy = Math.sign(by - ay);
+        for (let s = 1; s < steps; s += 1) {
+          const sq = FILES[ax + ux * s] + (8 - (ay + uy * s));
+          if (map[sq]) n += 1;
+        }
+        return n;
+      };
+      const score = (c) => occupied([x1, y1, c[0], c[1]]) + occupied([c[0], c[1], x2, y2]);
+      const c = score(corners[0]) <= score(corners[1]) ? corners[0] : corners[1];
+      return [[x1, y1], c, [x2, y2]];
+    }
+    return [[x1, y1], [x2, y2]];
+  }
+
+  function renderReelArrows(arrows, map, movedPiece, movedFrom) {
     if (!arrows || !arrows.length) { reelArrowsEl.innerHTML = ""; return; }
+    const HEAD_LEN = 0.30, HEAD_W = 0.17, START_TRIM = 0.17, TIP_BACK = 0.12;
     let out = "";
     arrows.forEach((a, idx) => {
-      const [x1, y1] = reelSquarePoint(a.from);
-      const [x2, y2] = reelSquarePoint(a.to);
-      const dx = x2 - x1, dy = y2 - y1;
-      const len = Math.hypot(dx, dy) || 1;
-      const ux = dx / len, uy = dy / len;
-      const sx = x1 + ux * 0.12, sy = y1 + uy * 0.12;
-      const tipX = x2 - ux * 0.10, tipY = y2 - uy * 0.10;
-      const headLen = 0.42, headW = 0.30;
-      const bx = tipX - ux * headLen, by = tipY - uy * headLen;
-      const px = -uy, py = ux;
-      const p1x = bx + px * headW, p1y = by + py * headW;
-      const p2x = bx - px * headW, p2y = by - py * headW;
-      out += `<g class="reel-arrow ${a.color}" style="animation-delay:${idx * 70}ms">`
-        + `<line class="reel-arrow-line" x1="${sx.toFixed(3)}" y1="${sy.toFixed(3)}" x2="${bx.toFixed(3)}" y2="${by.toFixed(3)}" />`
-        + `<polygon class="reel-arrow-head" points="${tipX.toFixed(3)},${tipY.toFixed(3)} ${p1x.toFixed(3)},${p1y.toFixed(3)} ${p2x.toFixed(3)},${p2y.toFixed(3)}" />`
+      let piece = null;
+      const p = map[a.from];
+      if (p) piece = PIECE_TYPE[p.toLowerCase()] || null;
+      else if (movedFrom === a.from && movedPiece) piece = PIECE_TYPE[movedPiece] || null;
+      const pts = reelArrowPoints(piece, a.from, a.to, map);
+      const p0 = pts[0], pn = pts[pts.length - 1], prev = pts[pts.length - 2];
+      const unit = (ax, ay, bx, by) => {
+        const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1;
+        return [dx / l, dy / l];
+      };
+      const [u0x, u0y] = unit(p0[0], p0[1], pts[1][0], pts[1][1]);
+      const [u1x, u1y] = unit(prev[0], prev[1], pn[0], pn[1]);
+      const sx = p0[0] + u0x * START_TRIM, sy = p0[1] + u0y * START_TRIM;
+      const tipX = pn[0] - u1x * TIP_BACK, tipY = pn[1] - u1y * TIP_BACK;
+      const baseX = tipX - u1x * HEAD_LEN, baseY = tipY - u1y * HEAD_LEN;
+      const px = -u1y, py = u1x;
+      const h1x = baseX + px * HEAD_W, h1y = baseY + py * HEAD_W;
+      const h2x = baseX - px * HEAD_W, h2y = baseY - py * HEAD_W;
+      let d = `M ${sx.toFixed(3)} ${sy.toFixed(3)}`;
+      let len = Math.hypot(baseX - sx, baseY - sy);
+      if (pts.length === 3) {
+        const c = pts[1];
+        d += ` L ${c[0].toFixed(3)} ${c[1].toFixed(3)}`;
+        len = Math.hypot(c[0] - sx, c[1] - sy) + Math.hypot(baseX - c[0], baseY - c[1]);
+      }
+      d += ` L ${baseX.toFixed(3)} ${baseY.toFixed(3)}`;
+      out += `<g class="reel-arrow ${a.color}" style="--d:${idx * 90}ms">`
+        + `<path class="reel-arrow-line" d="${d}" style="--len:${len.toFixed(3)};stroke-dasharray:${len.toFixed(3)}" />`
+        + `<polygon class="reel-arrow-head" points="${tipX.toFixed(3)},${tipY.toFixed(3)} ${h1x.toFixed(3)},${h1y.toFixed(3)} ${h2x.toFixed(3)},${h2y.toFixed(3)}" />`
         + `</g>`;
     });
     reelArrowsEl.innerHTML = out;
@@ -1669,7 +1710,7 @@
       checkSq: d.check || null,
       popSq: reel.step > 0 ? d.to : null,
     });
-    renderReelArrows(d.arrows);
+    renderReelArrows(d.arrows, map, d.piece, d.from);
     renderReelBadge(d.badge);
     const capCls = "reel-caption" + (d.badge && d.badge.text === "??" ? " blunder" : d.badge && d.badge.text === "!!" ? " brilliant" : "");
     reelCaptionEl.className = "reel-caption";
