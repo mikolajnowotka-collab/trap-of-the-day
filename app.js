@@ -1535,7 +1535,11 @@
   // =====================================================================
   //  REEL MODE — 9:16 presentation studio for recording trap Reels
   // =====================================================================
-  const REEL = window.TOTD_REEL;
+  const REEL_BUNDLE = window.TOTD_REEL;
+  const REELS = REEL_BUNDLE && Array.isArray(REEL_BUNDLE.reels)
+    ? REEL_BUNDLE.reels
+    : (REEL_BUNDLE && Array.isArray(REEL_BUNDLE.steps) ? [REEL_BUNDLE] : []);
+  const REEL_DEFAULT_ID = (REEL_BUNDLE && REEL_BUNDLE.defaultTrap) || (REELS[0] && REELS[0].id) || "";
   const reelStageEl = document.getElementById("reelStage");
   const reelBoardEl = document.getElementById("reelBoard");
   const reelArrowsEl = document.getElementById("reelArrows");
@@ -1553,25 +1557,58 @@
   const reelFocusBtn = document.getElementById("reelFocusBtn");
   const reelFullBtn = document.getElementById("reelFullBtn");
   const reelRecBtn = document.getElementById("reelRecBtn");
+  const reelPickEl = document.getElementById("reelPick");
+  const reelHookEl = document.getElementById("reelHook");
+  const reelOverlineEl = document.getElementById("reelOverline");
+  const reelTitleEl = document.getElementById("reelTitle");
+  const reelSubtitleEl = document.getElementById("reelSubtitle");
+  const reelBrandEl = document.getElementById("reelBrand");
   const reelControlsEl = document.getElementById("reelControls");
   const reelSpeedBtns = Array.from(document.querySelectorAll(".speed-btn"));
   let reelRecorder = null;
   let reelRecChunks = [];
 
   const REEL_SPEED_KEY = "totd-reel-speed";
+  const REEL_TRAP_KEY = "totd-reel-trap";
   const reel = {
+    trapIdx: 0,
     step: 0,
     playing: false,
     speed: 1.5,
     timer: null,
-    rendered: false,
   };
   try {
     const savedSpeed = parseFloat(localStorage.getItem(REEL_SPEED_KEY));
     if (savedSpeed === 1 || savedSpeed === 1.5 || savedSpeed === 2 || savedSpeed === 3) reel.speed = savedSpeed;
+    const savedTrap = localStorage.getItem(REEL_TRAP_KEY);
+    const savedIdx = REELS.findIndex((r) => r.id === savedTrap);
+    if (savedIdx >= 0) reel.trapIdx = savedIdx;
+    else {
+      const defIdx = REELS.findIndex((r) => r.id === REEL_DEFAULT_ID);
+      reel.trapIdx = defIdx >= 0 ? defIdx : 0;
+    }
   } catch (e) { /* ignore */ }
 
-  function reelMoveCount() { return REEL ? REEL.steps.length - 1 : 0; }
+  function currentReel() { return REELS[reel.trapIdx] || REELS[0] || null; }
+
+  function reelMoveCount() {
+    const R = currentReel();
+    return R ? R.steps.length - 1 : 0;
+  }
+
+  function applyReelMeta() {
+    const R = currentReel();
+    if (!R) return;
+    reelHookEl.textContent = R.hook || "";
+    reelOverlineEl.textContent = R.overline || "";
+    reelTitleEl.textContent = R.title || "";
+    reelSubtitleEl.textContent = R.subtitle || "";
+    reelBrandEl.textContent = R.brand || "CHECKMATE QUEST";
+    if (reelPickEl) reelPickEl.value = String(reel.trapIdx);
+    if (reelProgressEl) {
+      reelProgressEl.innerHTML = Array.from({ length: reelMoveCount() }, () => '<span class="reel-seg"></span>').join("");
+    }
+  }
 
   function reelSquarePoint(sq) {
     const f = FILES.indexOf(sq[0]);
@@ -1609,7 +1646,7 @@
     const r = 8 - parseInt(badge.square[1], 10);
     const left = (((f + 1) / 8) * 100).toFixed(2);
     const top = ((r / 8) * 100).toFixed(2);
-    const cls = badge.text === "!!" ? "b-great" : badge.text === "??" ? "b-blunder" : badge.text === "?" ? "b-ques" : "b-good";
+    const cls = badge.text === "!!" ? "b-great" : badge.text === "??" ? "b-blunder" : (badge.text === "?" || badge.text === "?!") ? "b-ques" : "b-good";
     reelBadgesEl.innerHTML = `<span class="reel-badge ${cls}" style="left:${left}%;top:${top}%">${escapeHtml(badge.text)}</span>`;
   }
 
@@ -1622,8 +1659,9 @@
   }
 
   function renderReel() {
-    if (!REEL) return;
-    const d = REEL.steps[reel.step];
+    const R = currentReel();
+    if (!R) return;
+    const d = R.steps[reel.step];
     const map = parseFen(d.fen);
     const last = reel.step > 0 && d.from ? { from: d.from, to: d.to } : null;
     reelBoardEl.innerHTML = boardHtml(map, {
@@ -1645,12 +1683,11 @@
     const blackWins = (ev.mate != null && ev.mate < 0) || (ev.mate === 0 && ev.turn === "w");
     reelEvalEl.classList.toggle("mate-black", !!blackWins);
     reelEvalEl.setAttribute("aria-label", "Stockfish evaluation: " + (ev.label || "…"));
-    reel.rendered = true;
     updateReelControls();
   }
 
   function updateReelControls() {
-    if (!REEL) return;
+    if (!REELS.length) return;
     const n = reelMoveCount();
     reelStepBadge.textContent = `${reel.step} / ${n}`;
     reelPrevBtn.disabled = reel.step <= 0;
@@ -1706,7 +1743,8 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "checkmate-quest-kieninger-trap.webm";
+        const R = currentReel();
+        a.download = `checkmate-quest-${(R && R.id ? R.id : "reel").replace(/_/g, "-")}.webm`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1728,7 +1766,7 @@
   function stopReelPlay() {
     reel.playing = false;
     if (reel.timer) { clearTimeout(reel.timer); reel.timer = null; }
-    if (REEL) updateReelControls();
+    if (REELS.length) updateReelControls();
   }
 
   function reelGo(step, opts) {
@@ -1740,7 +1778,7 @@
     reel.step = target;
     renderReel();
     if (o.sound && target > prev && target > 0) {
-      const d = REEL.steps[target];
+      const d = currentReel().steps[target];
       playReelSound(d.sound, d);
     }
     return true;
@@ -1763,7 +1801,7 @@
   }
 
   function startReelPlay() {
-    if (!REEL || reel.playing) return;
+    if (!REELS.length || reel.playing) return;
     if (reel.step >= reelMoveCount()) reelGo(0, { force: true });
     reel.playing = true;
     updateReelControls();
@@ -1811,19 +1849,28 @@
   }
 
   function onReelShown() {
-    if (!REEL) return;
-    if (!reel.rendered) renderReel();
+    if (!REELS.length) return;
+    applyReelMeta();
+    renderReel();
     requestAnimationFrame(() => { layoutReel(); requestAnimationFrame(layoutReel); });
   }
 
   function initReel() {
-    if (!REEL) return;
-    document.getElementById("reelHook").textContent = REEL.hook;
-    document.getElementById("reelOverline").textContent = REEL.overline;
-    document.getElementById("reelTitle").textContent = REEL.title;
-    document.getElementById("reelSubtitle").textContent = REEL.subtitle;
-    document.getElementById("reelBrand").textContent = REEL.brand;
-    reelProgressEl.innerHTML = Array.from({ length: reelMoveCount() }, () => '<span class="reel-seg"></span>').join("");
+    if (!REELS.length) return;
+    if (reelPickEl) {
+      reelPickEl.innerHTML = REELS.map((R, i) =>
+        `<option value="${i}">${escapeHtml(R.pickerLabel || R.title || R.id)}</option>`).join("");
+      reelPickEl.value = String(reel.trapIdx);
+      reelPickEl.addEventListener("change", () => {
+        stopReelPlay();
+        reel.trapIdx = Math.max(0, Math.min(REELS.length - 1, Number(reelPickEl.value) || 0));
+        reel.step = 0;
+        try { localStorage.setItem(REEL_TRAP_KEY, currentReel().id); } catch (e) { /* ignore */ }
+        applyReelMeta();
+        renderReel();
+      });
+    }
+    applyReelMeta();
     reelPlayBtn.addEventListener("click", toggleReelPlay);
     reelPrevBtn.addEventListener("click", reelPrev);
     reelNextBtn.addEventListener("click", () => { stopReelPlay(); reelNext(); });
