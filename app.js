@@ -172,7 +172,7 @@
     "deep-moss", "warm-stone-ink", "midnight-indigo", "matcha-charcoal", "oatmeal-minimal",
     "charcoal-amber", "fjord-slate", "plum-dusk", "sandstone-teal", "graphite-olive",
   ];
-  const SITE_DEFAULT = "warm-slate-sage";
+  const SITE_DEFAULT = "espresso-sand";
   const SITE_BAR_COLOR = {
     "warm-slate-sage": "#13171A",
     "nordic-frost": "#141820",
