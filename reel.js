@@ -815,7 +815,7 @@ window.TOTD_REEL = {
           "arrows": [
             {
               "from": "g5",
-              "to": "d8",
+              "to": "f6",
               "color": "blue"
             }
           ],
