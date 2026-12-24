@@ -15,38 +15,38 @@
 }
 
 :root {
-  /* Site palette ? default: Warm Slate & Sage. All 15 palettes are under body[data-site=...] below. */
-  --bg: #13171A;
-  --panel: #1C2226;
-  --panel-2: #282e31;
-  --line: #383e41;
-  --gold: #7FA98C;
-  --gold-fill-a: #93b79e;
-  --gold-fill-b: #7FA98C;
-  --ink: #0b0a08;
+  /* Site palette ? default: Espresso & Sand. All 15 palettes are under body[data-site=...] below. */
+  --bg: #171412;
+  --panel: #241F1C;
+  --panel-2: #302b27;
+  --line: #403a36;
+  --gold: #C99A6B;
+  --gold-fill-a: #d2aa83;
+  --gold-fill-b: #C99A6B;
+  --ink: #14120e;
   --gold-soft: color-mix(in srgb, var(--gold) 16%, transparent);
-  --teal: #7FA98C;            /* secondary accent */
+  --teal: #C99A6B;            /* secondary accent */
   --red: #e8685a;
-  --text: #E4E7E4;
-  --muted: #959897;
-  --sq-light: #EDE7D6;
-  --sq-dark: #8CA58C;
+  --text: #EAE2D7;
+  --muted: #9a948c;
+  --sq-light: #E8DCC4;
+  --sq-dark: #7B523E;
   --hl-light: #e4cb71;
   --hl-dark: #b5b35d;
   --radius: 20px;
   --shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
 
   /* Derived theme surfaces */
-  --well: #0d1012;
-  --frame-a: #282e31;
-  --frame-b: #0e1114;
-  --overlay: rgba(19, 23, 26, 0.74);
+  --well: #100e0d;
+  --frame-a: #302b27;
+  --frame-b: #110f0e;
+  --overlay: rgba(23, 20, 18, 0.74);
   --toast-bg: rgba(10, 13, 12, 0.94);
   --toast-ink: #f5f0e8;
   --warn-ink: #ffb4aa;
   --tint: rgba(255, 255, 255, 0.03);
   --tint-weak: rgba(255, 255, 255, 0.015);
-  --glow-1: rgba(127, 169, 140, 0.16);
+  --glow-1: rgba(201, 154, 107, 0.16);
 }
 
 /* ---- site palettes (Look -> Site theme): 15 moods ---- */
