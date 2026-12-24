@@ -1489,6 +1489,10 @@ body[data-site="oatmeal-minimal"] .reel-ctrl-row .btn.rec-on,
 body[data-site="fjord-slate"] .reel-ctrl-row .btn.rec-on,
 body[data-site="sandstone-teal"] .reel-ctrl-row .btn.rec-on { color: #a63a28; }
 .reel-ctrl-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.2em; color: var(--muted); margin-top: 2px; }
+.reel-pick-wrap { display: flex; flex-direction: column; gap: 5px; }
+.reel-pick { width: 100%; -webkit-appearance: none; appearance: none; background: var(--well); border: 1px solid var(--line); border-radius: 11px; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 700; padding: 9px 12px; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; background-image: linear-gradient(45deg, transparent 50%, var(--teal) 50%), linear-gradient(135deg, var(--teal) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.reel-pick:hover, .reel-pick:focus { border-color: color-mix(in srgb, var(--gold) 55%, transparent); outline: none; }
+.reel-pick option { background: var(--panel); color: var(--text); }
 .reel-speed { display: flex; gap: 6px; }
 .speed-btn { flex: 1; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 0; border-radius: 10px; background: var(--well); border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
 .speed-btn:hover { color: var(--text); }
