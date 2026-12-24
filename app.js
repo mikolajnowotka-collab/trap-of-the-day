@@ -21,7 +21,7 @@
       check: "sounds/check.mp3",
       mate: "sounds/mate.mp3",
     };
-    const VOLS = { white: 0.9, black: 0.9, soft: 0.8, wrong: 0.9, chime: 0.85, capture: 0.9, check: 0.85, mate: 0.95 };
+    const VOLS = { white: 0.6, black: 0.6, soft: 0.8, wrong: 0.85, chime: 0.85, capture: 0.75, check: 0.9, mate: 0.95 };
     let enabled = true;
     try { enabled = localStorage.getItem("totd-sound") !== "off"; } catch (e) { /* ignore */ }
 
